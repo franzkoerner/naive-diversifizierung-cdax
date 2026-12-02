@@ -1,0 +1,3565 @@
+---
+format:
+  pdf:
+    pdf-engine: lualatex
+    echo: false
+    number-sections: true
+    documentclass: scrartcl
+    classoption:
+      - open=any
+    papersize: a4
+    geometry:
+      - left=4cm
+      - right=3cm
+      - top=3cm
+      - bottom=3cm
+      - includefoot
+    mainfont: "NewComputerModern10"
+    sansfont: "NewComputerModern10"
+    header-includes: |
+      \setlength{\footnotesep}{3pt}
+      \setlength{\footskip}{25pt}
+      \setlength{\skip\footins}{8pt plus 2pt}
+      \RedeclareSectionCommand[beforeskip=-2ex plus -0.5ex minus -.2ex, afterskip=1ex plus .2ex]{section}
+    include-in-header:
+      text: |
+        \usepackage[autostyle=true, german=quotes]{csquotes}
+        \usepackage{microtype}
+        \usepackage{siunitx}
+        \sisetup{
+          locale = DE,
+          detect-all,
+          group-separator = {.},
+          group-minimum-digits = 4,
+          group-digits = integer,
+          per-mode = symbol
+        }
+        \newcommand{\qtystr}[2]{\qty[number-unit-separator={\nobreakdash-}]{#1}{#2}}
+        \DeclareSIUnit{\EUR}{€}
+        \usepackage{tabularx}
+        \usepackage{float}
+        \usepackage{booktabs}
+        \hyphenation{
+          Para-meter
+        }
+        \usepackage{calc}
+        \setlength{\defaultaddspace}{0pt}
+        \AtBeginEnvironment{tabular}{\linespread{1}\selectfont}
+        \setlength{\intextsep}{18pt plus 6pt minus 3pt}
+        \setlength{\textfloatsep}{18pt plus 6pt minus 3pt}
+        \setlength{\abovecaptionskip}{8pt}
+        \setlength{\belowcaptionskip}{8pt}
+        \newfontface\BoldFont{NewCM10-Bold.otf}
+        \AtBeginDocument{
+          \setlength{\parindent}{0.4cm}
+          \setlength{\parskip}{0pt}
+        }
+        \renewcommand{\footnotesize}{\fontsize{10pt}{12pt}\selectfont}
+    toc: false
+    toc-depth: 3
+    fontsize: 12pt
+    linestretch: 1.4
+    titlepage: true
+    titlepage-rule-height: 2    
+    titlepage-rule-color: "FFFFFF"
+    titlepage-text-color: "FFFFFF"
+    colorlinks: false
+lang: de-DE
+csl: hochschule-pforzheim-mit-doi.csl
+bibliography: literature.bib
+---
+
+```{r}
+#| include: false
+#| label: setup-packages
+
+# benötigte Pakete laden
+
+library(tidyverse)
+library(here)
+library(scales)
+library(knitr)
+library(kableExtra)
+library(showtext)
+```
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  fig.width = 7,
+  fig.height = 4,
+
+# Warnungen im PDF output unterbinden
+
+  warning = FALSE,
+
+# Lademeldungen unterdrücken
+
+  message = FALSE
+)
+
+# Tabellenoutput als LaTeX
+
+options(knitr.table.format = "latex")
+
+# Schriftarten laden
+
+font_add("NewCM10", here("fonts", "NewCM10-Regular.otf"))
+font_add("NewCM10-Bold", here("fonts", "NewCM10-Bold.otf"))
+
+# Gleiche Schriftart für ggplot Grafiken erzwingen
+showtext_auto()
+
+# Seed setzen
+
+set.seed(12345)
+
+fct_pct <- function(x, digits = 1) {
+  paste0(
+    "\\qty{",
+    formatC(x, format = "f", digits = digits),
+    "}{\\percent}"
+  )
+}
+
+fct_num <- function(x, digits = 0) {
+  paste0(
+    "\\num{",
+    formatC(x, format = "f", digits = digits),
+    "}"
+  )
+}
+
+fct_range <- function(x, y, digits = 2) {
+  paste0(
+    "\\numrange{",
+    formatC(x, format = "f", digits = digits),
+    "}{",
+    formatC(y, format = "f", digits = digits),
+    "}"
+  )
+}
+```
+
+<!-- Titelbildgestaltung -->
+
+```{=latex}
+\thispagestyle{empty}
+\begin{center}
+
+{\large \BoldFont BACHELORARBEIT}\\[1.7cm]
+
+{\normalsize zur Erlangung des Grades Bachelor of Science}\\[1.7cm]
+
+{\normalsize über das Thema:}\\[1cm]
+
+{\Large \BoldFont Zur Quantifizierung des Effektes der naiven Diversifizierung am deutschen Kapitalmarkt}\\[1.7cm]
+
+{\normalsize Betreuer: Prof. Dr. Jörg Laitenberger}\\[2cm]
+
+{\normalsize vorgelegt an der}\\[0.2cm]
+{\normalsize Martin-Luther-Universität}\\[0.2cm]
+{\normalsize Halle-Wittenberg}\\[1cm]
+
+\begin{tabular}{@{}l@{}}
+von: Franz Körner \\[0.2cm]
+\end{tabular}\\[1.7cm]
+
+{\normalsize Abgabetermin: 17.09.2026}
+
+\end{center}
+\newpage
+
+\pagenumbering{Roman}
+\setcounter{page}{1}
+
+\thispagestyle{empty}
+\section*{Abstract}
+Diese Arbeit quantifiziert den Effekt der naiven Diversifizierung am deutschen Kapitalmarkt mit zusätzlicher Beachtung des Stichprobenrisikos einzelner Portfolios. Alle Titel, welche von 2000 bis 2025 zu den definierten Stichtagen im CDAX gelistet waren und eine vollständige Renditehistorie aufwiesen, dienen als Grundgesamtheit. Mit 22 rollierenden Fünfjahresfenstern wird die analytische Referenzlösung nach Elton und Gruber für die jeweiligen Zeiträume gebildet und darauf aufbauend eine Monte\nobreakdash-Carlo\nobreakdash-Simulation mit \num{10000} Ziehungen je Fenster und Portfoliogröße durchgeführt. Als Entscheidungskriterium für die erforderliche Titelanzahl dient der relative Aufschlag über dem Sockel der Varianz des gleichgewichteten Portfolios aus allen Titeln der Grundgesamtheit. Mit dem Erwartungswert und einem Aufschlag von \qty{20}{\percent} ergeben sich im Median 56 nötige Titel, wobei für strengere Schwellenwerte wie \qty{5}{\percent} im Median 164 Titel nötig sind. Diese Anzahl steigt erheblich bei Betrachtung der Verteilung der Simulationswerte. Das Titelraster ist hierbei auf 250 begrenzt. Für das \qtystr{5}{\percent}\nobreakdash-Kriterium auf dem \qtystr{90}{\percent}\nobreakdash-Quantil erreichen nur noch 4 von 22 Fenstern diese Schwelle. Vergleichend zu den Studien zum US\nobreakdash-Markt ist die höhere Titelanzahl durch ein niedrigeres Kovarianzverhältnis, das gegenüber dem Effekt der kleineren Grundgesamtheit überwiegt, erklärbar. Eine allgemeingültige, periodenübergreifende Titelanzahl lässt sich nicht daraus ableiten.
+\newpage
+
+\setcounter{page}{1}
+
+\tableofcontents
+\newpage
+
+\listoffigures
+\newpage
+
+\listoftables
+\newpage
+
+\section*{Abkürzungsverzeichnis}
+\begin{tabbing}
+  \hspace{3cm} \= \kill
+  CDAX   \> Composite DAX \\
+  DAX    \> Deutscher Aktienindex \\
+  ISIN   \> International Securities Identification Number \\
+  KI     \> Künstliche Intelligenz \\
+  LSEG   \> London Stock Exchange Group \\
+  OLS    \> Ordinary Least Squares \\
+  RIC    \> Refinitiv Instrument Code \\
+  Xetra  \> Exchange Electronic Trading
+
+\end{tabbing}
+\newpage
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+```
+
+```{r}
+#| include: false
+#| label: analysis-parameter
+
+start_date <- as.Date("2000-01-01")
+end_date <- as.Date("2025-12-31")
+
+# Länge des rollierenden Fensters, 60 Monate (5 Jahre)
+window_months <- 60
+# 1 Jahr Versatz bis nächstes Fenster beginnt
+step_months <- 12
+
+# im rollierenden Fenster muss die Mindestanzahl an Renditebeobachtungen 60, also für jeden Monat durchgehend eine, entsprechen
+min_obs_window <- 60
+
+# Erstellung von 10000 Portfolioziehungen pro rollierendem Fenster
+n_portfolios <- 10000
+
+# Obergrenze für plausible Monatsrenditen. Datenanbieter kann ggf. Aktiensplits oder Anderes falsch berechnet haben, worauf fehlerhafte Renditen entstehen. Hierbei werden Renditen von über 300% herausgefiltert. Dies ist besonders wichtig für spätere Varianzberechnungen, da diese Ausreißer sehr stark gewichtet, was problematisch ist, wenn es sich dabei um Datenfehler handelt.
+max_abs_return <- 3
+
+# Größenraster für Anzahl an Beobachtungen im Portfolio erstellen.
+n_stocks_vec <- 1:250
+
+# ein gewisser prozentualer Aufschlag, der über dem durch das Marktportfolio erreichbaren Sockel liegt
+excess_over_floor <- c(
+  0.20,
+  0.10,
+  0.05
+)
+
+confidence_levels <- c(
+  0.50,
+  0.90,
+  0.95,
+  0.99
+)
+
+# Mindestgröße, damit ein Fenster ausgewertet wird, bei Standardberechnung ist dieser Filter überflüssig, da alle Fenster darüber liegen. Wenn jedoch Statt Kapping das Löschen von Ausreißern vorgenommen wird, kann die Grundgesamtheit unter diesen Schwellenwert fallen. In der Sensitivitätsanalyse kann das zur Thematik werden, wodurch diese Absicherung unter Umständen relevant wird.
+min_universe_size <- 280
+
+# Monte Carlo Simulation Seed für Reproduzierbarkeit
+mc_seed <- 12345
+```
+
+```{r}
+#| include: false
+#| label: import-data
+
+# Daten aus LSEG Workspace mit CodeBook als CSV
+# read_csv2 für Semikolon als Trennzeichen
+
+# Renditedaten
+returns_raw <- read_csv2(
+  here("datasets", "cdax_returns_monthly.csv"),
+  locale = locale(decimal_mark = "."),
+  na = c("NaN"),
+  show_col_types = FALSE
+)
+
+# Metadaten wie Name und ISIN
+meta_raw <- read_csv2(
+  here("datasets", "cdax_stammdaten.csv"),
+  locale = locale(decimal_mark = "."),
+  na = c("NaN"),
+  show_col_types = FALSE
+)
+
+# Import der Preisdaten für spätere Gegenkontrollen
+prices_raw <- read_csv2(
+  here("datasets", "cdax_prices_monthly.csv"),
+  locale = locale(decimal_mark = "."),
+  na = c("NaN", ""),
+  show_col_types = FALSE
+)
+
+# point-in-time Mitgliedschaft im CDAX je Fensterbeginn
+members_pit_raw <- read_csv2(
+  here("datasets", "cdax_konstituenten_pit.csv"),
+  locale = locale(decimal_mark = "."),
+  na = c("NaN", ""),
+  show_col_types = FALSE
+)
+
+# Währungen der Titel
+currencies <- read_csv2(
+  here("datasets", "cdax_waehrungen.csv"),
+  locale = locale(decimal_mark = "."),
+  na = c("NaN", ""),
+  show_col_types = FALSE
+) |>
+rename(
+  ric = Instrument,
+  currency = 2
+)
+```
+
+```{r}
+#| label: "membership-preparation"
+
+members_pit <- members_pit_raw |>
+  mutate(
+    reference_date = as.Date(stichtag)
+  ) |>
+  filter(
+# ISIN wird verlangt für Eindeutigkeit
+    str_detect(
+      isin,
+      "^[A-Z]{2}[A-Z0-9]{10}$"
+    )
+  ) |>
+  distinct(
+    reference_date,
+    isin
+  )
+
+# die jeweilige Anzahl an Mitgliedern im CDAX zum Stichtag des Fensters
+members_n <- count(
+  members_pit,
+  reference_date
+)
+
+# Minimale Anzahl an Mitgliedern im CDAX in irgendeinem Fenster
+n_members_min <- min(members_n$n)
+
+# Maximale Anzahl an Mitgliedern im CDAX in irgendeinem Fenster
+n_members_max <- max(members_n$n)
+
+n_members_total <- n_distinct(members_pit$isin)
+
+# Entwicklung der Anzahl der Mitglieder
+n_members_first <- first(members_n$n)
+n_members_last <- last(members_n$n)
+```
+
+```{r}
+#| include: false
+#| label: return-preparation
+
+# Renditewerte in Dezimalzahlen umwandeln anstatt Prozente
+returns_raw <- returns_raw |>
+  rename(
+    "return" = ret,
+    "date" = dates
+  ) |>
+  mutate(
+    return = as.numeric(return),
+    return = return / 100,
+# Datum auf geimeinsamen Nenner bringen im anfallenden Monat. Obwohl Renditen über den ganzen Monat anfallen, wird hier der erste Tag des Monats gewählt, da alle Monate im Jahr diesen Tag besitzen.
+    month = floor_date(
+      date,
+      "month"
+    )
+  ) |>
+  filter(
+    !is.na(return),
+    month >= start_date,
+    month <= end_date
+    )
+
+meta_raw <- meta_raw |>
+  rename(
+    "ric" = Instrument
+  )
+
+# Metadaten mit den Returns Joinen
+returns_raw <- returns_raw |>
+  inner_join(
+    meta_raw,
+    by = "ric"
+  )
+```
+
+```{r}
+#| include: false
+#| label: price-preparation
+
+# Gleiche Datumsanpassung wie bei der Returnvorbereitung
+prices_raw <- prices_raw |>
+  rename(
+    "date" = dates,
+    "price" = "price_close"
+  ) |>
+  mutate(
+    month = floor_date(
+      date,
+      "month"
+    ),
+    price = as.numeric(price)
+  )
+```
+
+# Einleitung
+
+Die erforderliche Titelanzahl für eine ausreichende Diversifizierung ist schon seit mehreren Jahrzehnten eine viel diskutierte Frage. Während früher noch acht bis zehn Titel als ausreichend galten [Vgl. @evans_diversification_1968, 766 f.], geht der Trend heutzutage bis in die Hunderte. Der Grund für diese Unstimmigkeit der Studien ist eher eine Frage des Untersuchungsdesigns und des Risikomaßes, um ein Portfolio als diversifiziert zu klassifizieren. Darüber hinaus spielen der Beobachtungszeitraum, der betrachtete Markt und die Erhebungsfrequenz der Daten eine entscheidende Rolle.
+
+Verglichen mit dem US\nobreakdash-Markt, welcher die Grundlage für die meisten Studien bildet, gibt es für den deutschen Markt weniger öffentlich verfügbare Daten [Vgl. @artmann_cross-section_2012, 21]. Um diese Lücke zu füllen, quantifiziert die vorliegende Arbeit den Effekt der naiven Diversifizierung am deutschen Kapitalmarkt. Unter dem Begriff der Naivität versteht man die gleichgewichtete, zufällige Auswahl von Titeln. Varianzen oder Kovarianzen beeinflussen die Titelwahl nicht. Als Risikokennzahl dient der relative Aufschlag des erwarteten Gesamtrisikos über einem Sockel. Letzterer wird erreicht, wenn alle Titel aus der Grundgesamtheit im Portfolio gehalten werden. Es wird darüber hinaus gezeigt, inwieweit sich die erforderliche Titelanzahl verändert, wenn strengere prozentuale Aufschläge über dem Sockel als Kriterium verlangt werden.
+
+Die Grundgesamtheit wird mit dem CDAX konstruiert, welcher eine Annäherung des deutschen Aktienmarktes darstellt [Vgl. @stehle_returns_2015, 429]. Über den Zeitraum von 2000 bis 2025 werden rollierende Fünfjahresfenster, zusammengesetzt durch eine Point\nobreakdash-in\nobreakdash-Time\nobreakdash-Logik, aufgebaut und daraus die Referenzlösung gebildet. Eine Monte\nobreakdash-Carlo\nobreakdash-Simulation erweitert diese um das Stichprobenrisiko. Dieses meint die Streuung des Risikos von individuellen Portfolios um den Erwartungswert.
+
+Kapitel 2 beschäftigt sich mit den theoretischen Grundlagen wie der Portfoliovarianz und erklärt die Grundkonzepte der naiven Diversifizierung genauer. In Kapitel 3 werden der Stand der empirischen Forschung vermittelt und Designentscheidungen näher erläutert. Die Datengrundlage und deren Bereinigung sowie das Simulationsdesign sind Teil von Kapitel 4. Die Ergebnisse für den Erwartungswert und die Simulation werden in Kapitel 5 präsentiert und eingeordnet. Kapitel 6 überprüft die Robustheit und benennt die Grenzen. Die Zusammenfassung und ein Ausblick erfolgen in Kapitel 7.
+
+Bei der Erstellung der vorliegenden Arbeit wurden generative KI\nobreakdash-Werkzeuge verwendet. Neben der Abfrage von Kapitalmarktdaten über LSEG Workspace wurde auch bei der Überführung der in @sec-analytical-solution aufgeführten Gleichungen in R\nobreakdash-Syntax Unterstützung geleistet. Bei der Formatierung von Tabellen und Grafiken, der Literaturrecherche, der Prüfung auf inhaltliche Konsistenz, der sprachlichen Überarbeitung u. a. wurden darüber hinaus ebenfalls KI\nobreakdash-Tools verwendet.
+
+Sämtliche durch die KI gefundene Literatur wurde im Original gelesen und geprüft. Des Weiteren wurden Unterstützungen durch die KI bei Berechnungen eigenständig auf Plausibilität getestet und Hinweise hinterfragt und interpretiert. Eine genauere Aufschlüsselung der Nutzung von KI findet sich in der Übersicht bei der Selbstständigkeitserklärung.
+
+# Theoretische Grundlagen
+
+## Portfoliovarianz und Diversifizierungseffekt
+
+Bereits 1952 argumentiert Markowitz, dass Anleger nicht der Regel folgen sollten, den diskontierten Erwartungswert der eigenen Anlage zu maximieren [Vgl. @markowitz_portfolio_1952, 77]. Stattdessen gibt er den Erwartungswert der Rendite und die Varianz eines Portfolios als relevante Größen an,^[Diese Arbeit verwendet auch die Varianz als Risikokennzahl. Bird und Tippett führen an, dass bei der Standardabweichung als Risikokennzahl methodische Schätzprobleme auftreten könnten, wohingegen die Varianz als direktes Maß und ohne Verzerrung durch die Markowitz\nobreakdash-Beziehung angewandt werden könne [Vgl. @bird_naive_1986, 244, 250 Fn. 7].] wobei sich die Varianz nicht vollständig eliminieren lasse [Vgl. @markowitz_portfolio_1952, 77, 79, 81]. Außerdem führt er an, dass sich Diversifizierung nicht allein dadurch erreichen lasse, eine große Anzahl von Titeln zu halten, sondern dass Titel mit geringer Kovarianz untereinander einen stärkeren Diversifizierungseffekt bewirken würden [Vgl. @markowitz_portfolio_1952, 89]. Somit ist nicht nur die Titelanzahl, sondern auch die Kovarianzstruktur entscheidend für den erreichbaren Diversifizierungsgrad. Sharpe argumentiert, dass ein Teil des Risikos von einem Titel wegdiversifiziert werden könne, wodurch er ableitet, dass nur das systematische Risiko eines Titels für die Preisbildung relevant sein könne und nicht das gesamte Risiko eines Titels [Vgl. @sharpe_capital_1964, 426, 441 f.].
+
+Evans und Archer führen diesen Gedankengang fort. Hierbei geben sie an, dass sich das Risiko des Portfolios mit steigender Titelanzahl an das Marktrisiko annähere und dieser Zusammenhang asymptotisch fallend verlaufe [Vgl. @evans_diversification_1968, 761]. Dieser Zusammenhang bildet auch den Kern des Untersuchungsdesigns (siehe @sec-analytical-solution). Elton und Gruber bemängeln bei früheren Studien, dass das Risiko in diesen unvollständig definiert worden sei, da die Rendite eines einzelnen Portfolios vom Marktmittelwert abweichen könne und das Gesamtrisiko höher sei (Vgl. @eq-total-risk) [Vgl. @elton_risk_1977, 416].
+
+## Begriff und Abgrenzung {#sec-definition}
+
+Die naive Diversifizierung bezeichnet im Folgenden die zufällige Auswahl von Titeln aus einer zuvor bestimmten Grundgesamtheit mit Gleichgewichtung der Titel in dem Portfolio. Dabei wird kein Kriterium wie die Kovarianz zwischen den Titeln oder deren Varianz zu Hilfe genommen. Elton und Gruber führen an, dass dies keine Vereinfachung sei, sondern das Optimum darstelle, sofern dem Anleger keine Informationen über zukünftige Renditen, Varianzen und Kovarianzen der Titel vorlägen. Wenn Informationen verfügbar sein sollten, so sei damit eine weitere Risikoreduktion durch ungleiche Gewichtung über den naiven Fall hinaus möglich, wodurch das Risiko der naiven Diversifizierung als oberes Limit für einen informierten Anleger gesehen werden könne.^[Vgl. Elton und Gruber (1977), S. 417.]
+
+Johnson und Shannon geben an, dass die Streuung, welche Evans und Archer durch ihre Modellierung erreicht hätten, durch weniger Titel und höhere Rendite mittels quadratischer Programmierung erreichbar sei. Außerdem stellen sie die Sinnhaftigkeit der naiven Diversifizierung in Frage [Vgl. @johnson_note_1974, 365, 369]. Da sie nur Portfoliogrößen von bis zu 17 Titeln und einer Grundgesamtheit von 50 betrachten, sind ihre Erkenntnisse fraglich [Vgl. @johnson_note_1974, 366 f.]. DeMiguel et al. testen das gleichgewichtete Portfolio gegen 14 Modelle, wobei keines der naiven Strategie durchgehend überlegen sei [Vgl. @demiguel_optimal_2009, 1915 f.].
+
+Diese Arbeit versteht darüber hinaus unter naiver Diversifizierung keine Kopplung an Branchen, verschiedene Märkte oder qualitative Merkmale der Titel.^[Benartzi und Thaler verwenden die naive Diversifizierung abweichend als Erklärungsmodell für die Gleichverteilung der Beiträge auf alle Optionen von Vorsorgefonds [Vgl. @benartzi_naive_2001, 79].]
+
+# Stand der Forschung
+
+## Entwicklung der Befunde {#sec-change-of-findings}
+
+Eine der ersten Studien, welche explizite Zahlen, bezogen auf die erforderliche Anzahl im Portfolio, nannte, war jene von Evans und Archer. Diese nutzen als Grundgesamtheit 470 der im Standard and Poor's Index gelisteten Titel des Jahres 1958 bei Portfoliogrößen von $N = 1$ bis $N = 40$ und 60 zufälligen Ziehungen pro Größe ohne Zurücklegen innerhalb eines Durchlaufs mit halbjährlichen Daten zwischen Januar 1958 und Juli 1967. Sie kommen zu dem Schluss, dass ein großer Teil des unsystematischen Risikos bereits nach dem achten Titel im Portfolio wegdiversifiziert sei. Die Titelanzahl, so sagen sie, solle nicht nur von der Varianzminimierung abhängig gemacht werden, sondern auch von der marginalen Analyse, welche Kosten und zusätzlichen Nutzen vergleiche [Vgl. @evans_diversification_1968, 762 ff., 766 f.]. Fisher und Lorie wiederum merken an, dass ihre eigenen früheren Studien sich ausschließlich mit dem Erwartungswert beschäftigt hätten und dies nicht die Gefahr für den individuellen Anleger widerspiegle. Außerdem kritisieren sie Evans und Archers Design dafür, dass diese ausschließlich die Standardabweichung verwendet hätten. Darüber hinaus hätten sie laut Fisher und Lorie eine Verzerrung der Daten erzeugt, indem sie nur jene Titel aufgenommen hätten, welche durchweg in der Grundgesamtheit vertreten gewesen seien [Vgl. @fisher_studies_1970, 100, 109]. Um dieses Problem abzuschwächen, verwendet diese Arbeit die Point\nobreakdash-in\nobreakdash-Time\nobreakdash-Logik (siehe @sec-universe-data), was bedeutet, dass die Grundgesamtheit nur aus den Titeln gebildet wird, die zu jenem Stichtag im Index enthalten waren.
+
+Elton und Gruber leiten 1977 eine analytische Lösung her, welche die Beziehung zwischen der Portfoliogröße und dem damit einhergehenden Risiko beschreibt. Durch diese Lösung sei es möglich, die das Risiko beeinflussenden Faktoren auszumachen. Der hierdurch erlangte Vorteil mache eine Simulation, wie sie Evans und Archer durchgeführt hätten, überflüssig, da hierdurch exaktere Ergebnisse erlangt werden könnten. Mit ihrer analytischen Lösung und dem relativen Abstandskriterium in Prozent zum Risikosockel als Entscheidungsregel finden sie mit einer Grundgesamtheit von $M = \num{3290}$ Titeln, dass für einen \qtystr{20}{\percent}\nobreakdash-Aufschlag 28 Titel gebraucht würden und für noch kleinere Aufschläge von \qty{10}{\percent} bis \qty{5}{\percent} 60 beziehungsweise 110 Titel nötig seien [Vgl. @elton_risk_1977, 416, 423, 426]. Bird und Tippett leiten eine parametrische Beziehung zwischen Standardabweichung des Portfolios und dessen Größe her und bemängeln in dem Kontext an den Ergebnissen von Evans und Archer, dass deren Parameter verzerrt seien und ihr Ergebnis in der Realität mehr Titel verlange [Vgl. @bird_naive_1986, 250].
+
+Statman zeigt aus ökonomischer Sicht, dass ein gut diversifiziertes Portfolio mit mindestens 30 Titeln für einen kreditaufnehmenden und 40 Titeln für einen kapitalanlegenden Investor ausgestattet sein müsse, was der früheren Annahme von 10 Titeln widersprechen würde [Vgl. @statman_how_1987, 353]. Dies verdeutlicht die Abhängigkeit der erforderlichen Titelanzahl vom gewählten Untersuchungsdesign. Obwohl Evans und Archer sowie Statman denselben theoretischen Rahmen teilen, gelangen sie zu unterschiedlichen Ergebnissen.
+
+Campbell et al. halten fest, dass sich von 1962 bis 1997 vor allem die Volatilität auf Unternehmensebene im US\nobreakdash-Markt um mehr als das Doppelte erhöht habe und die Marktvolatilität keinen Trend aufgewiesen habe. Des Weiteren seien die Korrelationen zwischen den Einzelaktien gesunken und mehr Titel nötig, um ein bestimmtes Diversifizierungsniveau zu erreichen [Vgl. @campbell_have_2001, 3, 23, 25].
+
+## Abhängigkeit vom Untersuchungsdesign {#sec-design-dependency}
+
+Die allgemeine Uneinigkeit über die tatsächliche Anzahl an benötigten Titeln ergibt sich aus dem, was die Diversifizierung mit einem definierten Ziel erreichen soll. Fisher und Lorie merken in dem Kontext an, dass die Verteilung von der Normalverteilung abweiche und die Standardabweichung auch bei größeren Stichproben die Aussagekraft bezüglich der wahren Streuung verlieren könne [Vgl. @fisher_studies_1970, 104]. Zu dieser Erkenntnis gelangen auch Alexeev und Tapon, welche die nötige Titelanzahl zur Diversifizierung des unsystematischen Risikos für ein gegebenes Konfidenzniveau durch mehrere Einflussfaktoren charakterisieren. Die Titelanzahl sei von dem Risikomaß, dem Konfidenzlevel, dem untersuchten Kapitalmarkt und den Korrelationsstrukturen zwischen Renditen in finanziellen Stressphasen sowie branchen- und marktweiten Einbrüchen abhängig [Vgl. @alexeev_equity_2013, 4].
+
+Wie aus den genannten Einflussfaktoren bereits hervorgeht, ist die Unterscheidung zwischen dem Erwartungswert des Risikos und dessen Verteilung ein weiterer Faktor, der die Titelanzahl direkt beeinflusst. Sofern über viele Ziehungen hinweg ein Erwartungswert des Portfoliorisikos errechnet wird, wird dem Risiko, das ein individueller Anleger mit dem Halten eines spezifischen Portfolios erfährt, keine Beachtung geschenkt. Somit besteht ein zusätzliches Stichprobenrisiko. Alexeev und Tapon nennen in diesem Kontext Evans und Archer, die 1968 bereits ein \qtystr{95}{\percent}\nobreakdash-Konfidenzband berechnet hätten, daraus aber, so sagen sie, keine Titelempfehlung abgeleitet hätten. Weiter führen sie an, dass sich keine Studie mit der Thematik der Beziehung zwischen Konfidenzleveln und der Portfoliogröße seit Evans und Archer beschäftigt habe. Sie zeigen, dass 23 Titel in den USA, 21 Titel in Großbritannien und 19 Titel in Japan mit der Standardabweichung als Risikomaß im Erwartungswert nötig seien. Mit einer \qtystr{90}{\percent}\nobreakdash-Sicherheit seien es 49, 43 und 39 Titel.^[Vgl. Alexeev und Tapon (2013), S. 4 f.] Diese Befunde decken sich mit der Erkenntnis von Fisher und Lorie, dass sich unvollständig diversifiziertes Risiko nicht im Zentrum der Verteilung, sondern an den Rändern zeige [Vgl. @fisher_studies_1970, 116].
+
+Zwei weitere Faktoren, welche direkten Einfluss auf die Ergebnisse nehmen, sind die Datenaufbereitung und die Gewichtung der Titel. Die Erhebungsfrequenz der Daten spielt dabei eine zentrale Rolle. Illiquide Titel auf Tagesbasis, welche auf Informationen, die den gesamten Markt betreffen, erst am nächsten Handelstag reagieren und einen Teil der Kovarianz mit in die nächste Periode tragen, verschieben die Korrelationsstruktur [Vgl. @scholes_estimating_1977, 314]. Sofern die Gleichgewichtung der Titel angenommen wird, wie es auch in der vorliegenden Arbeit der Fall ist, beeinflussen viele kleine Titel, die einen Großteil vieler Grundgesamtheiten ausmachen, jedoch zusammen nur eine geringe Marktkapitalisierung besitzen, die Renditeverteilung im Portfolio [Vgl. @fama_dissecting_2008, 1654]. Aus diesem Grund, so zeigen auch Campbell et al., sei die durchschnittliche unternehmensspezifische Varianz für gleichgewichtete Portfolios deutlich höher als bei Kapitalgewichtung [Vgl. @campbell_have_2001, 16 f., 20].
+
+## Befunde zum deutschen Markt {#sec-german-findings}
+
+Studien zu dieser Thematik am deutschen Markt sind in der Fülle, wie sie für den amerikanischen Markt existieren, nicht gegeben. Eine Risikoreduktionskurve in diesem Kontext liefert 1974 Solnik für den deutschen Markt. Hierbei vergleicht er die größten europäischen Handelsplätze mit über 300 Aktien verstreut über die diversen Märkte [Vgl. @solnik_why_1974, 48 f.]. Für die Grundgesamtheit des deutschen Marktes stellt er fest, dass \qty{44}{\percent} des Risikos eines typischen Einzeltitels nicht wegdiversifizierbar seien, wohingegen es \qty{27}{\percent} beim US\nobreakdash-Markt seien. Er begründet dies mit der Möglichkeit, in den USA in mehr Unternehmen zu investieren, wobei in Deutschland Unternehmen vermehrt in privater Hand seien. Insofern sei für europäische Anleger eine internationale Streuung interessanter [Vgl. @solnik_why_1974, 49]. Die von Solnik gezeigten Werte können nicht direkt mit den in der vorliegenden Arbeit berechneten Werten verglichen werden. Anstelle der Verwendung wöchentlicher Daten von 1966 bis 1971 und einer einzelnen Betrachtung über die gesamte Zeit hinweg, verwendet diese Arbeit Monatsdaten in einem Zeitraum von 2000 bis 2025 mit rollierenden Fünfjahresfenstern. Der CDAX als Grundgesamtheit, welcher auch illiquide Kleinstaktien beinhaltet, nähert außerdem die Möglichkeiten eines naiven Anlegers an. Des Weiteren liegt der nicht wegdiversifizierbare Anteil von \qty{44}{\percent} des Einzeltitelrisikos bei Solnik deutlich über dem Verhältnis von durchschnittlicher Kovarianz zu durchschnittlicher Varianz, welches in der vorliegenden Arbeit ermittelt wurde (siehe @sec-descriptive). Artmann et al. bezeichnen die Datenlage außerhalb der USA, Deutschland eingeschlossen, als limitierenden Faktor [Vgl. @artmann_cross-section_2012, 21]. Hellevik und Herrmann nutzen auch die analytische Lösung nach Elton und Gruber für den deutschen Markt mit 161 Titeln des amtlichen Marktes der Frankfurter Börse mit 17 überlappenden Fünfjahresfenstern von 1974 bis 1994.^[In der Zeitschrift für Bankrecht und Bankwirtschaft (1996, Volume 8, Issue 2) erschien eine überarbeitete Version des in dieser Arbeit genutzten Diskussionspapiers.] Der diversifizierbare Anteil der durchschnittlichen Varianz liegt in ihren Fenstern zwischen \qty{81.0}{\percent} und \qty{91.2}{\percent}, was einem Verhältnis der durchschnittlichen Kovarianz zur durchschnittlichen Varianz von \num{0.088} bis \num{0.190} entspricht [Vgl. @hellevik_naive_1996, 8]. Deren Grundgesamtheit enthält dabei jedoch nur über den gesamten Untersuchungszeitraum notierte Titel [Vgl. @hellevik_naive_1996, 2], im Gegensatz zur hier verwendeten Stichtagsindexzugehörigkeit. Die Arbeit knüpft dabei an die Konzepte von Hellevik und Herrmann an und erweitert diese um einen aktuellen Zeitraum, eine Point\nobreakdash-in\nobreakdash-Time\nobreakdash-Logik und eine simulationsbasierte Verteilung.
+
+# Daten und Methodik
+
+## Grundgesamtheit und Datengrundlage {#sec-universe-data}
+
+Wie Stehle und Schmidt anmerken, ist der CDAX als solcher die prominenteste Annäherung an ein deutsches Marktportfolio.[^1] Die Daten, welche in der vorliegenden Arbeit verwendet werden, stammen von LSEG Workspace [@lseg_data__analytics_lseg_2026]. Der Abruf erfolgte dabei in Python 3.8.15 [@python_software_foundation_python_2022] über die LSEG Data Library 2.0.1 [@lseg_data__analytics_lseg_2024] in der Codebook\nobreakdash-Umgebung von LSEG Workspace.^[Datastream, nutzbar heutzutage über LSEG Workspace, ist auch eine angebotene Datenbank, die nicht verwendet wurde (ehemals Thomson Reuters bzw. Refinitiv).] Andere Studien, welche den deutschen Kapitalmarkt untersuchen, stützen sich ebenfalls auf diesen Anbieter [Vgl. @stehle_returns_2015, 442]. Analog dazu verwenden Ince und Porter für den US\nobreakdash-amerikanischen Raum diesen Datenanbieter [Vgl. @ince_individual_2006, 463 f.]. Neben deutschen Titeln sind im CDAX auch Titel mit ausländischem Präfix gelistet, welche in ihrer ISIN einen anderen Ländercode tragen. Stehle und Schmidt definieren Titel für eine deutsche Grundgesamtheit über das DE\nobreakdash-Präfix in der ISIN [Vgl. @stehle_returns_2015, 441], wohingegen diese Arbeit die Grundgesamtheit über die Mitgliedschaft im CDAX definiert. Der CDAX schließt in dem Sinne jene regulierten Unternehmen ein, die an der Frankfurter Börse gehandelt werden und deren Sitz in Deutschland ist [Vgl. @stoxx_ltd_dax_2026, 27]. Berechnungen, Aufbereitung von Daten und die Simulation werden in R 4.5.2 [@r_core_team_r_2025] mit tidyverse [@wickham_welcome_2019] umgesetzt.
+
+[^1]: [Vgl. @stehle_returns_2015, 429] Obwohl die Studie von Stehle und Schmidt bereits 2015 erschienen ist, kann der CDAX weiterhin als beste Annäherung gewertet werden, da dieser die gesamte Breite des regulierten Marktes abdeckt, ein Performance\nobreakdash-Index ist und eine lange Historie aufweist [Vgl. @deutsche_borse_group_borsenlexikon_2026].
+
+Die Mitglieder des CDAX haben sich über die Zeit gewandelt. Mit dem lizenzierten Datenzugang war es nur möglich, eine Liste der Mitglieder zum aktuellen Stichtag aufzurufen. Über das Protokoll des Beitritts und Austritts von Unternehmen aus dem CDAX konnte die Historie der Mitglieder ausgehend von der aktuellen Zusammensetzung nachträglich rekonstruiert werden. Im Anhang A.1 ist die Vorgehensweise des Abrufs über die Python-Schnittstelle von LSEG Workspace dokumentiert. Aufgrund von wechselnden RICs wurde mit den eindeutigen ISINs gearbeitet. Zu den Stichtagen der definierten Fenster befanden sich zwischen `r n_members_min` und `r n_members_max` Titel im CDAX.
+
+Ein Titel kann unter Umständen im Zeitverlauf vom Handel genommen werden. Das Delisting eines Titels muss nicht zwingend die Insolvenz eines Unternehmens bedeuten, da auch Handelsplatzwechsel dies hervorrufen können. Die Aufnahme eines Titels in die Grundgesamtheit zum Stichtag ist über die Indexmitgliedschaft bestimmt. Die Grundgesamtheit ist dadurch nicht nur auf jene Titel beschränkt, die bis heute handelbar sind. Unternehmen, die innerhalb des Fensters delistet werden, können nicht in die Grundgesamtheit aufgenommen werden, da sie keine vollständige Renditehistorie aufweisen (quantifiziert in @sec-sens-analysis und Anhang A.3.4).
+
+```{r}
+#| label: return-data-aggregated-long
+
+lseg_month_map <- c(
+  "A" = "01",
+  "B" = "02",
+  "C" = "03",
+  "D" = "04",
+  "E" = "05",
+  "F" = "06",
+  "G" = "07",
+  "H" = "08",
+  "I" = "09",
+  "J" = "10",
+  "K" = "11",
+  "L" = "12"
+)
+
+returns_panel_long <- returns_raw |>
+  mutate(
+    base_ticker = str_extract(
+      ric,
+      "^[A-Z0-9]+"
+  ),
+  is_preferred = str_detect(
+    ric,
+    "_p[a-z]?"
+  ),
+  is_registered = str_detect(
+    ric,
+# Sucht nach Namensaktien, durch ein kleines n, aber nur, wenn danach ein "." oder ein "_" folgt
+    "n(?=[\\._])"
+  ),
+# Sucht nach Inhaberaktien, durch ein kleines k, aber nur, wenn danach ein "." oder ein "_" folgt
+  is_bearer = str_detect(
+    ric,
+    "k(?=[\\._])"
+  ),
+  is_delisted = str_detect(
+    ric,
+    "\\^"
+  ),
+  delist_char_m = str_extract(
+    ric,
+# Sucht nach dem Monat des Delistings, dabei muss vor dem Buchstaben ein Zirkumflex stehen
+    "(?<=\\^)[A-L]"
+  ),
+  delist_char_y = str_extract(
+    ric,
+    "[0-9]{2}$"
+  ),
+  delist_month = unname(lseg_month_map[delist_char_m]),
+  delist_year = if_else(
+    !is.na(delist_char_y),
+    paste0(
+      "20",
+      delist_char_y
+    ),
+    NA_character_
+  ),
+  delisting_date = if_else(
+    is_delisted & !is.na(delist_month) & !is.na(delist_year),
+    make_date(
+      year = as.numeric(delist_year),
+      month = as.numeric(delist_month),
+      day = 1
+    ),
+    as.Date(NA)
+  )
+  ) |>
+  rename(
+    "name" = "Company Common Name",
+    "isin" = "ISIN",
+    "exchange" = "Exchange Name"
+
+  ) |>
+  select(
+    isin,
+    ric,
+    base_ticker,
+    name,
+    exchange,
+    return,
+    month,
+    is_preferred,
+    is_registered,
+    is_bearer,
+    is_delisted,
+    delisting_date
+  )
+```
+
+```{r}
+#| label: "check-missing-isins" 
+#| include: false
+
+# Beobachtungen ohne ISIN
+n_missing_isin <- returns_panel_long |>
+  filter(
+    is.na(isin) | isin == ""
+  ) |>
+  nrow()
+
+# Instrumente ohne ISIN entfernen, nur darüber wäre eindeutige Zuordnung möglich
+returns_panel_long <- returns_panel_long |>
+  filter(
+    !is.na(isin),
+    isin != ""
+  )
+```
+
+```{r}
+#| label: "return-data-members-only"
+
+# nur jene instrumente einschließen, die mindestens einmal im Beoabchtungszeitraum Mitglied im CDAX waren
+returns_members <- returns_panel_long |>
+  filter(
+    isin %in% unique(members_pit$isin)
+  )
+```
+
+```{r}
+#| label: "inline-numbers"
+
+# anteil isin monats kombis mit mehr als einer notierung
+duplication_stats <- returns_members |>
+  count(
+    isin,
+    month
+  ) |>
+  summarise(
+    n_whole = n(),
+    n_multiple = sum(n > 1)
+  ) |>
+  mutate(
+    pct_multiple = n_multiple / n_whole * 100
+  )
+```
+
+Mehrfachnotierungen desselben Titels an mehreren Handelsplätzen sind möglich, wobei für insgesamt `r fct_pct(round(duplication_stats$pct_multiple, 1), 1)` aller monatlichen Beobachtungen für dieselbe ISIN mehr als eine Notierung vorliegt. Dies vergrößert das Anlageuniversum des Anlegers künstlich (siehe Anhang A.2). Da der elektronische Handelsplatz Xetra den Großteil des deutschen Aktienhandelsvolumens vereint, wird bei Mehrfachnotierungen die Rendite bevorzugt, welche auf Xetra beruht [Vgl. @deutsche_borse_ag_marktqualitat_2026]. Wenn keine Xetra\nobreakdash-Notierung für einen Monat vorliegt, wird für diesen Zeitraum die Notierung einer anderen Börse berücksichtigt, was beispielsweise bei Erstnotierungen auftreten kann. Diese potenzielle Datenlücke wird durch diese Rückfallregel geschlossen.
+
+```{r}
+#| label: "return-data-deduplicated"
+
+# alle Einträge behalten, die jeweils höchste Priorität haben
+returns_dedup <- returns_panel_long |>
+  mutate(
+    priority = case_when(
+        exchange == "Xetra" ~ 1L,
+        exchange == "Frankfurt Stock Exchange" ~ 2L,
+        TRUE ~ 3L
+      )
+    ) |>
+# nur jene Unternehmen relevant, die zu einem Fensterbeginn Indexmitglied waren
+    filter(
+      isin %in% unique(members_pit$isin)
+    ) |>
+# Nach Priorität sortieren, damit der präferierte Handelsplatz ganz oben steht
+  arrange(
+      isin,
+      month,
+      priority
+    ) |>
+# je ISIN und Monat ein Eintrag behalten (in diesem Fall durch Sortierung jenen mit höherer Priorität)
+  distinct(
+      isin,
+      month,
+      .keep_all = TRUE
+    ) |>
+# Weitere Spalte erzeugend, ob Währung in Euro vorliegt
+  left_join(
+    currencies,
+    by = "ric"
+  )
+
+stopifnot(
+  all(
+    returns_dedup$currency == "EUR",
+    na.rm = TRUE
+  )
+)
+
+# prüft, ob im Datensatz andere Währungen als der Euro vorliegen (n_not_eur gibt 0 aus)
+n_not_eur <- sum(
+  returns_dedup$currency != "EUR",
+  na.rm = TRUE
+)
+```
+
+## Datenqualität {#sec-data-quality}
+
+```{r}
+#| label: "return-check-outliers"
+
+thresh_return <- max_abs_return
+
+total_observations_n <- nrow(returns_dedup)
+
+# Filtern nach Beobachtungen, welche über 300% Rendite liegen
+above_thresh_return <- returns_dedup |>
+  filter(
+    return > thresh_return
+  )
+
+observations_above_thresh_n <- nrow(above_thresh_return)
+pct_observations_above_thresh <- (observations_above_thresh_n / total_observations_n) * 100
+
+# Berechnung nach Ince und Porter durchführen, um erklärbare Ausreißer zu finden
+ince_porter_calc <- returns_dedup |>
+# nach ISIN und Monat sortieren, außerdem gruppieren nach ISIN, um die Berechung innerhalb eines Instruments durchzuführen
+  arrange(
+    isin,
+    month
+  ) |>
+  group_by(isin) |>
+# mit lead() die Rendite des Folgemonats holen, um zu prüfen, ob die Kumulierte Rendite beider Monate 50% übersteigt
+  mutate(
+    return_t_following = lead(return),
+    month_following = lead(month),
+    cumulative_return_two_months = (1 + return) * (1 + return_t_following) - 1,
+    difference_months = as.numeric(
+      difftime(
+        month_following,
+        month,
+        units = "days"
+      )
+    )
+  ) |>
+# Hierbei darf die Differenz beider Renditen nicht 31 überschreiten, um die Bedingungen von Ince und Porter zu erfüllen. Sollte auf eine extreme Rendite keine Rendite im Folgemonat folgen, so wird diese aussirtiert.
+  filter(
+    return > thresh_return | return_t_following > thresh_return,
+    cumulative_return_two_months < 0.50,
+    difference_months <= 31
+  ) |>
+  ungroup()
+
+n_reversal <- nrow(ince_porter_calc)
+
+# Reversal besteht aus einem Monatspaar, demnach R_t und R_{t+1}, bind_rows() listet diese untereinander und distinct() garantiert, dass keine Dopplungen der Monate vorkommen, wie es passieren könnte, wenn auf einen Extremmonat ein weiterer folgt.
+ince_porter_months <- bind_rows(
+  ince_porter_calc |>
+    select(
+      isin,
+      month
+    ),
+  ince_porter_calc |>
+    select(
+      isin,
+      month = month_following
+    )
+) |>
+distinct()
+
+# anti_join behält jene Beobachtungen, welche nicht in ince_porter_months vorkamen
+non_reversal_cases <- above_thresh_return |>
+  anti_join(
+    ince_porter_months,
+    by = c(
+      "isin",
+      "month"
+    )
+  )
+
+n_non_reversal <- nrow(non_reversal_cases)
+
+# kappen der Werte an der Grenze von 300%, wenn unter diesem Wert, wird ursprünglicher Wert behalten, in jedem anderen Fall auf 300% runtergesetzt.
+
+n_below_minus_1 <- sum(returns_dedup$return < -1.0)
+
+returns_cleaned <- returns_dedup |>
+  mutate(
+    return = pmin(
+      return,
+      thresh_return
+    )
+  ) |>
+  filter(
+    return >= -1.0
+  )
+```
+
+```{r}
+#| label: "price-data-deduplicated"
+
+# analoges Vorgehen wie bei Returns
+prices_dedup <- prices_raw |>
+  inner_join(
+    meta_raw,
+    by = "ric"
+  ) |>
+  rename(
+    "isin" = ISIN,
+    "exchange" = "Exchange Name"
+  ) |>
+  filter(
+    isin != ""
+  ) |>
+  mutate(
+    priority = case_when(
+        exchange == "Xetra" ~ 1L,
+        exchange == "Frankfurt Stock Exchange" ~ 2L,
+        TRUE ~ 3L
+      )
+    ) |>
+  filter(
+      isin %in% unique(members_pit$isin)
+    ) |>
+  arrange(
+      isin,
+      month,
+      priority
+    ) |>
+  distinct(
+      isin,
+      month,
+      .keep_all = TRUE
+    ) |>
+  select(
+    isin,
+    month,
+    price
+  )
+```
+
+```{r}
+#| label: "price-data-check"
+
+# Überprüfen, welche der Ausreißer sich unter einem Kurswert von einem Euro befinden
+prices_with_prev <- prices_dedup |>
+  arrange(
+    isin,
+    month
+  ) |>
+  group_by(
+    isin
+  ) |>
+  mutate(
+    previous_price = lag(price),
+    previous_month = lag(month),
+    difference_months = as.numeric(
+      difftime(
+        month,
+        previous_month,
+        units = "days"
+      )
+    ),
+    previous_price = if_else(
+      difference_months <= 31,
+      previous_price,
+      NA_real_
+    )
+  ) |>
+  ungroup()
+
+price_thresh <- 1.00
+
+# alle Aureißer unter einem Euro bekommen einen Preis zugewiesen, jene, welche nicht unter einem Euro liegen haben demnach keinen Eintrag
+non_reversal_with_price <- non_reversal_cases |>
+  left_join(
+    prices_with_prev |>
+      select(
+        isin,
+        month,
+        previous_price
+      ),
+    by = c(
+      "isin",
+      "month"
+    )
+  )
+```
+
+```{r}
+#| label: "price-checker-non-reversal-cases"
+
+# Filter nach Einträgen, summiert diese auf
+n_with_price = sum(
+  !is.na(non_reversal_with_price$previous_price)
+)
+
+n_low_price <- sum(
+  non_reversal_with_price$previous_price < price_thresh,
+  na.rm = TRUE
+)
+
+pct_below_1 <- (n_low_price / n_with_price) * 100
+```
+
+```{r}
+#| label: "penny-share-by-threshold"
+
+# berechnet den Anteil der Pennystocks, also mit einem Vormonatskurs von unter einem Euro, von allen Extremrenditen, die über einem Schwellenwert auftreten
+fct_penny_share <- function(threshold) {
+  returns_dedup |>
+    filter(
+      return > threshold
+    ) |>
+    inner_join(
+      prices_with_prev |>
+        select(
+          isin,
+          month,
+          previous_price
+        ),
+      by = c(
+        "isin",
+        "month"
+      )
+    ) |>
+    filter(
+      !is.na(previous_price)
+    ) |>
+    summarise(
+      share = mean(previous_price < price_thresh) * 100
+    ) |>
+    pull(share)
+}
+
+# über 100%
+pct_penny_100 <- fct_penny_share(1)
+
+# über 300%
+pct_penny_300 <- fct_penny_share(thresh_return)
+```
+
+Da für die Berechnung des Portfoliorisikos Varianzen erforderlich sind, diese jedoch empfindlich auf Ausreißer reagieren [Vgl. @tukey_future_1962, 14], muss gewährleistet werden, dass keine Datenfehler durch beispielsweise etwaige falsche Skalierungen vorliegen. Ince und Porter, deren Regel für Datastream\nobreakdash-Daten entwickelt wurde, markieren aufeinanderfolgende Renditen als fehlerhaft, sobald eine dieser beiden Monatsrenditen \qty{300}{\percent} überschreitet, die kumulierte Rendite aus beiden Perioden jedoch nicht \qty{50}{\percent} übersteigt (siehe Anhang A.3.3 mit @eq-ince-porter) [Vgl. @ince_individual_2006, 473 f.].
+
+Das Löschen einzelner Beobachtungen nach Ince und Porter mit @eq-ince-porter widerspricht der Bedingung des Untersuchungsdesigns, welches vollständige Renditehistorien über 60 Monate hinweg verlangt (@sec-simulation-design). Daher nutzt diese Arbeit die Regel nur, um festzustellen, bei wie vielen der Extremwerte im Datensatz es sich um erklärbare Datenfehler handelt. Die Renditen werden stattdessen bei \qty{300}{\percent} gekappt und nicht entfernt. Die Zeitreihenintegrität bleibt dadurch erhalten, was zu einer größeren Grundgesamtheit führt. Alternative Grenzen werden in @sec-sens-analysis geprüft.
+
+Es ergeben sich `r observations_above_thresh_n` Beobachtungen über \qty{300}{\percent}, von denen `r observations_above_thresh_n - n_non_reversal` sich den `r n_reversal` \enquote{Reversal}\nobreakdash-Paaren nach Ince und Porter zuordnen lassen. Eine weitere Anpassung von ihnen ist die Entfernung von Beobachtungen mit einer Kursnotierung von unter einem US\nobreakdash-Dollar. Als Grund nennen sie die damalige Rundung auf den nächsten Centbetrag, welche bei geringen Kursen bereits hohe Differenzen erzeugt habe [Vgl. @ince_individual_2006, 473]. In der heutigen Zeit ist dies nicht mehr ausschlaggebend. Kleine Kurssprünge können jedoch weiterhin hohe Monatsrenditen erzeugen. Für den deutschen Anlagemarkt wird analog dazu eine Schwelle von einem Euro angenommen [Vgl. @stehle_returns_2015, 438]. Außerdem seien Pennystocks (Aktien mit einem Kurs unter einem Euro) laut Brückner et al. sowie Stehle und Schmidt besonders anfällig für Kursmanipulationen und extreme Renditeeigenschaften [Vgl. @bruckner_another_2015, Abschn. 3.5, Fn. 8; Vgl. @stehle_returns_2015, 438].
+
+Bei `r n_with_price` der `r n_non_reversal` nicht als Reversal erklärbaren Beobachtungen ist ein Vorperiodenpreis vorhanden, wobei `r fct_pct(round(pct_below_1, 1), 1)` davon unter einem Euro notierten, was die Volatilität von Pennystocks unterstreicht. Durch die Erklärung von `r fct_pct(round(((observations_above_thresh_n - n_non_reversal) + n_low_price) / observations_above_thresh_n * 100, 1), 1)` der Ausreißer als Reversal oder Pennystock kann die Kappung gerechtfertigt werden. Die restlichen Ausreißer, welche nicht in diese Gruppe fallen, werden auch gekappt, um ihren Einfluss auf den Datensatz zu begrenzen. Stehle und Schmidt finden \qty{53}{\percent} Pennystock\nobreakdash-Anteil bei Renditen über \qty{100}{\percent} [Vgl. @stehle_returns_2015, 445]. Bei derselben Schwelle beträgt der Anteil in diesem Datensatz `r fct_pct(pct_penny_100, 1)`. Der Anteil steigt mit der in der Arbeit festgesetzten Schwelle von \qty{300}{\percent} auf `r fct_pct(pct_penny_300, 1)`, wobei dies sich auf Beobachtungen mit verfügbarem Vorperiodenpreis bezieht.
+
+```{r}
+#| label: "tbl-return-before-after-cleaning"
+#| tbl-cap: "Parameter der Renditeverteilung vor und nach der Bereinigung."
+#| tbl-pos: "tbp"
+
+# Kennzahlen vor und nach Kappung
+sd_before <- sd(returns_dedup$return) * 100
+sd_after <- sd(returns_cleaned$return) * 100
+sd_factor <- sd_before / sd_after
+mean_before <- mean(returns_dedup$return) * 100
+mean_after <- mean(returns_cleaned$return) * 100
+mean_factor <- mean_before / mean_after
+q99_before <- quantile(
+  returns_dedup$return,
+  0.99
+  ) * 100
+q99_after <- quantile(
+  returns_cleaned$return,
+  0.99
+  ) * 100
+n_capped <- sum(returns_dedup$return > thresh_return)
+pct_capped <- mean(returns_dedup$return > thresh_return) * 100
+
+tibble(
+  "Metrik" = c(
+    "Anzahl Beobachtungen",
+    "Mittelwert",
+    "Standardabweichung",
+    "Minimum",
+    "Median",
+    "\\qty{99}{\\percent}\\nobreakdash-Quantil",
+    "Maximum",
+    "Gekappte Werte ($>$ \\qty{300}{\\percent})"
+  ),
+  "Vor Bereinigung" = c(
+    fct_num(nrow(returns_dedup)),
+    fct_pct(mean_before, 2),
+    fct_pct(sd_before, 2),
+    fct_pct(min(returns_dedup$return) * 100, 1),
+    fct_pct(median(returns_dedup$return) * 100, 2),
+    fct_pct(q99_before, 1),
+    fct_pct(max(returns_dedup$return) * 100, 1),
+    "--"
+  ),
+  "Nach Bereinigung" = c(
+    fct_num(nrow(returns_cleaned)),
+    fct_pct(mean_after, 2),
+    fct_pct(sd_after, 2),
+    fct_pct(min(returns_cleaned$return) * 100, 1),
+    fct_pct(median(returns_cleaned$return) * 100, 2),
+    fct_pct(q99_after, 1),
+    fct_pct(max(returns_cleaned$return) * 100, 1),
+    paste0(
+      fct_num(n_capped),
+      " (",
+      fct_pct(pct_capped, 3),
+      ")"
+    )
+  )
+) |>
+knitr::kable(
+  format = "latex",
+  booktabs = TRUE,
+  escape = FALSE,
+  align = c(
+    "l", "r", "r"
+  )
+)
+```
+
+@tbl-return-before-after-cleaning zeigt, dass die Kappung der Extremwerte eine bedeutende Veränderung der Verteilung hervorgerufen hat. Die insgesamt `r n_capped` Beobachtungen, welche `r fct_pct(round(pct_capped, 3), 3)` des Datensatzes ausmachen, verzerren die Standardabweichung der Renditedaten deutlich. Diese sinkt von `r fct_pct(round(sd_before, 2), 2)` auf `r fct_pct(round(sd_after, 2), 2)` um den Faktor `r fct_num(round(sd_factor, 1), 1)`. Außerdem sinkt der Mittelwert um mehr als die Hälfte auf `r fct_pct(round(mean_after, 2), 2)` mit einem Faktor von `r fct_num(round(mean_factor, 1), 1)`. Somit kann die Aussage von Tukey, dass die Varianz auch auf die Größe der Ausreißer reagiere [Vgl. @tukey_future_1962, 14], bestätigt werden. Die Minimalwerte der Renditen werden nicht verändert, da diese sich im erklärbaren Rahmen befinden (es treten keine Beobachtungen unter \qty{-100}{\percent} auf).
+
+Nach der Kappung fällt auf, dass das \qtystr{99}{\percent}\nobreakdash-Quantil unverändert geblieben ist. Würde ein quantilbasierter Ansatz gewählt, so würden alle Werte über einer Rendite von $\approx$ `r fct_pct(round(q99_before, 0), 0)` auf diesen Wert gekappt. Werte zwischen diesem Quantil und der harten Grenze von \qty{300}{\percent} sind jedoch plausibel. Es werden daher nur Werte gekappt, welche über der Grenze von \qty{300}{\percent} liegen.
+
+## Simulationsdesign {#sec-simulation-design}
+
+```{r}
+#| label: "rolling-window-setup"
+
+# Vector erstellen, der jeden Anfang des Monats für den gesamten Beobachtungszeitraum beinhaltet
+months_vec <- seq(
+  start_date,
+  floor_date(
+    end_date,
+    "month"
+    ),
+  by = "1 month"
+)
+
+# erstellt die id für die rollierenden Fenster, dabei das letzte Startjahr jenes, welches exakt mit dem letzen Monat des Beobachtungszeitraumes abschließt
+window_start_id <- seq(
+  1,
+# plus 1, da indizierung
+  length(months_vec) - window_months + 1
+  ,
+  by = step_months
+)
+
+window_definition <- tibble(
+  window_id = seq_along(window_start_id),
+  start_month = months_vec[window_start_id],
+  end_month = months_vec[window_start_id + window_months - 1]
+)
+
+reservation_list <- vector(
+  "list",
+  nrow(window_definition)
+)
+
+reservation_list2 <- vector(
+  "list",
+  nrow(window_definition)
+)
+
+for (i in 1:nrow(window_definition)) {
+# holt Zeile des i-ten Elements, die passenden Monate
+  w <- window_definition[i, ]
+
+# Prüfen, welche Instrumente zum Stichtag, also genau dem Tag wo das Fenster Startet, handelbar waren und nur diese wählen. Ein Instrument, welches erst im zweiten Jahr handelbar ist, kann demnach nicht gewählt werden
+  members_i <- members_pit |>
+    filter(
+      reference_date == w$start_month
+    ) |>
+    pull(isin)
+
+  used_data <- returns_cleaned |>
+    filter(
+# die ISINs filtern, die sich für den Stichtag qualifizieren
+      isin %in% members_i,
+# Filtert für die ISINs, die in den Einträge in den Monaten
+      month >= w$start_month,
+      month <= w$end_month
+    ) |>
+    group_by(isin) |>
+# Innerhalb der ISIN müssen für jeden Monat des Fensters Renditen vorhanden sein (abgesehen von Anpassungen der Mindestbeobachtungen pro Fenster)
+    filter(
+      n() >= min_obs_window
+    ) |>
+    ungroup() |>
+    mutate(
+      window_id = w$window_id,
+      start_month = w$start_month,
+      end_month = w$end_month
+    )
+
+  used_isins = n_distinct(used_data$isin)
+
+  reservation_list[[i]] <- used_data
+
+  reservation_list2[[i]] <- tibble(
+    window_id = w$window_id,
+    start_month = w$start_month,
+    end_month = w$end_month,
+    n_members = length(members_i),
+    n_titles = used_isins,
+    usable = used_isins >= min_universe_size
+  )
+}
+
+universes <- bind_rows(reservation_list)
+
+universes_n <- bind_rows(reservation_list2)
+```
+
+```{r}
+#| label: "survivorship-analysis"
+
+first_observation <- returns_cleaned |>
+  group_by(isin) |>
+  summarise(
+# sucht den Startmonats jeder ISIN und gibt diesen Inklusive ISIN zurück
+    first_month = min(month)
+  ) |>
+  ungroup()
+
+# falls ein delistingt vorliegt, wird das Datum des Delistings über den gesamten Datensatz ermittelt, hierbei kann Doppellistung an versschiedenen Handelsplätzen stattfinden. Wenn die Regionalbörse noch länger listet als Xetra, wird das delisting Datum der letzen Börse gewählt
+delisting_per_isin <- returns_panel_long |>
+  filter(
+    is_delisted,
+    !is.na(delisting_date)
+  ) |>
+  group_by(isin) |>
+  summarise(
+    delisting_date = max(delisting_date)
+  ) |>
+  ungroup()
+
+# Funktion erstellen, um Zusammensetzung der Fehlwerte zu verstehen, dabei möglichkeit bei späterer Sensitivitätsanalyse andere Mindestwerte pro Fenster einzusetzen
+fct_survivorship_analysis <- function(min_obs) {
+
+# Vektor vordefinieren mit Fensterlänge
+  survivorship_list <- vector(
+    "list",
+    nrow(window_definition)
+  )
+
+  for (i in 1:nrow(window_definition)) {
+    w <- window_definition[i, ]
+
+    members_i <- members_pit |>
+      filter(reference_date == w$start_month) |>
+      pull(isin)
+
+    in_window <- returns_cleaned |>
+      filter(
+        isin %in% members_i,
+        month >= w$start_month,
+        month <= w$end_month
+      )
+# Zählt die Monatsbeobachtungen pro ISIN im definierten Fenster, müsenn höher oder gleich der minimal beobachteten Werte laut Funktionswert sein
+    complete_isins <- in_window |>
+      count(isin) |>
+      filter(
+        n >= min_obs
+      ) |>
+      pull(isin)
+
+    survivor_info <- in_window |>
+      distinct(isin) |>
+# fügt das erste Beobachtungsdatum der ISIN an 
+      left_join(
+        first_observation,
+        by = "isin"
+      ) |>
+      left_join(
+        delisting_per_isin,
+        by = "isin"
+      ) |>
+      mutate(
+# ob genug Beobachtungen vorhanden sind für das Instrument
+        has_min_obs = isin %in% complete_isins,
+# ob ein Delsiting eines Instruments im Zeitraum eiens Fensters stattfindet
+        delisting_in_window = !is.na(delisting_date) & delisting_date >= w$start_month & delisting_date <= w$end_month,
+# ob das Instrument erst gehandelt wurde, nachdem das Fnester schon getsartet hat, es also noch gar nicht hätte gehandelt werden können davor
+        too_young = first_month > w$start_month
+      )
+
+    survivorship_list[[i]] <- tibble(
+      window_id = w$window_id,
+      n_total = nrow(survivor_info),
+# Weniger Beobachtungen als verlangt
+      n_not_in = sum(!survivor_info$has_min_obs),
+# nicht drin, weil Delisted und deswegen zu wenig beobachtungen
+      n_not_in_delisted = sum(!survivor_info$has_min_obs & survivor_info$delisting_in_window),
+# nicht delisted, aber erst zugelassen im Fenster und deshalb zu wenig Beobachtungen
+      n_not_in_too_young = sum(!survivor_info$has_min_obs & !survivor_info$delisting_in_window & survivor_info$too_young),
+# nicht zu jung und nicht neu zugelassen aber Trotzdem zu wenig Datenpunkte, weil systematisch Renditedaten fehlen
+      n_not_in_gap = sum(!survivor_info$has_min_obs & !survivor_info$delisting_in_window & !survivor_info$too_young),
+# insgesamt prozentualer Anteil der fehlenden Titel
+      pct_not_in = mean(!survivor_info$has_min_obs) * 100
+    )
+  }
+
+  bind_rows(survivorship_list)
+}
+
+survivorship_check <- fct_survivorship_analysis(min_obs_window)
+
+survivorship_summary <- survivorship_check |>
+  summarise(
+    n_not_in_total = sum(n_not_in),
+    n_delisted_total = sum(n_not_in_delisted),
+    n_too_young_total = sum(n_not_in_too_young),
+    n_gap_total = sum(n_not_in_gap)
+  ) |>
+  mutate(
+    pct_delisted = n_delisted_total / n_not_in_total * 100,
+    pct_too_young = n_too_young_total / n_not_in_total * 100,
+    pct_gap = n_gap_total / n_not_in_total * 100,
+    pct_not_in_avg = mean(survivorship_check$pct_not_in)
+  )
+```
+
+Die Arbeit verwendet rollierende Fenster und eine Point\nobreakdash-in\nobreakdash-Time\nobreakdash-Logik analog zu Brückner et al., wodurch der Look\nobreakdash-ahead\nobreakdash-Bias teilweise eingeschränkt werden kann und sichergestellt ist, dass nur Instrumente gewählt werden, die zu dem Zeitpunkt handelbar waren [Vgl. @bruckner_another_2015, Abschn. 3.1].
+
+Als genaue Fensterlänge werden 60 Monate festgelegt.[^3] Es ist hier wichtig zu erwähnen, dass Studien wie die von Artmann et al. von diesen 60 Monaten für ein Instrument nur 24 Beobachtungen verlangen, da diese eine OLS\nobreakdash-Schätzung durchführen, welche keine lückenlose Zeitreihe erfordert [Vgl. @artmann_cross-section_2012, 23 f.]. Für die hier angewandten Methoden ist eine vollständige, zusammenhängende Renditematrix erforderlich, um für jeden Monat eine Portfoliorendite zu bilden. (@sec-sens-analysis zeigt, aus welchen Gründen die Ausschlüsse durch diese Anforderung auftreten).
+
+[^3]: Auf jedes Fenster, welches einen Zeitraum von fünf Jahren abdeckt, folgt ein weiteres mit einem Versatz von zwölf Monaten. Der Überlappungszeitraum beträgt somit vier Jahre. Eine analoge Fenstereinteilung für den deutschen Markt verwenden auch Hellevik und Herrmann [Vgl. @hellevik_naive_1996, 2].
+
+Eine Monte\nobreakdash-Carlo\nobreakdash-Simulation mit den festgelegten Fenstern dient als Basis, die das Verhalten eines naiven Anlegers nachbilden soll. Dabei werden für jedes Fenster und jede Portfoliogröße `r fct_num(n_portfolios, 0)` Portfolios ohne Zurücklegen der Titel mit Gleichgewichtung gezogen. Die Instrumentenanzahl steigt hierbei von einem bis zu `r max(n_stocks_vec)` in Einerschritten. Um die zufälligen Ziehungen reproduzierbar zu machen, wird ein Seed angewandt.
+
+Die analytische Lösung (siehe @sec-analytical-solution) berechnet den Erwartungswert über alle Möglichkeiten der Portfoliobildung durch Durchschnitte, wohingegen dies auf einen naiven Anleger, der nur ein Portfolio hält, nicht übertragbar ist, da das individuelle Risiko unberücksichtigt bleibt. Durch die Simulation kann analysiert werden, wie stark das Risiko eines individuellen Portfolios tatsächlich vom Erwartungswert abweicht. Diese Unsicherheit wird beziffert durch die \qtystr{50}{\percent}\nobreakdash-, \qtystr{90}{\percent}\nobreakdash-, \qtystr{95}{\percent}\nobreakdash- und \qtystr{99}{\percent}\nobreakdash-Quantile. Ein Quantil gibt dabei jenes Gesamtrisiko an, das ein zufälliges Portfolio mit einer gewissen Wahrscheinlichkeit nicht überschreitet.
+
+## Referenzlösung und Entscheidungskriterium {#sec-analytical-solution}
+
+```{r}
+#| label: "analytical-reference"
+
+# bei einer Fensterlänge von 60 Monaten, also 5 Jahren wird eine Matrix pro Fenster erstellt, mit den Monaten als Zeilen und den Returns der Instrumenten als Spalten
+fct_window_matrix <- function(window_data) {
+  window_data |>
+    select(
+      isin,
+      month,
+      return
+    ) |>
+# Vom Long Format ins Wide Format überführen
+    pivot_wider(
+      names_from = isin,
+      values_from = return
+    ) |>
+    arrange(month) |>
+    select(-month) |>
+    as.matrix()
+}
+
+# Gibt die Parameter aus, die das spezifische Fenster beschreiben, jeweils als Daten die komplett zur Verfügung stehenden Instrumente der Grundgesamtheit (also M Beobachtungen in der Matrix, nicht N)
+fct_window_parameters <- function(R) {
+
+# erstellt Kovarianzmatrix
+  Sigma <- cov(R)
+  M <- ncol(Sigma)
+  T_obs <- nrow(R)
+
+# \overline{\sigma^2} entlang der Diagonale der Kovarianzmatrix berechnet, der Durchschnitt der Varianzen der Instrumente
+  var_bar <- mean(diag(Sigma))
+
+# \overline{cov(i,j)} aller Kovarianzpaare, wobei die Hauptdiagonale ausgeschlossen wird
+  cov_bar <- (sum(Sigma) - sum(diag(Sigma))) / (M * (M - 1))
+
+# Da M nicht gegen unendlich geht, bleibt gewisse Einzelvarianz, also idiosynkratisches Risiko zu einem gewissen Teil bestehen, somit muss der Sockel, welcher bei M = \infty Fall die Kovarianz wäre, um einen gewissen Teil über die Kovarianz angehoben werden
+  var_floor <- (1/M) * var_bar + ((M -1) / M) * cov_bar
+
+# Durchschnittskovarianz durch Durchschnittsvarianz
+  cov_ratio <- cov_bar / var_bar
+
+# durchschn. Paarkorrelation, aller Paare
+  Corr <- cor(R)
+  rho_bar <- (sum(Corr) - sum(diag(Corr))) / (M * (M - 1))
+
+# Erstellt die Querschnittsvarianz aus den Mittelwerten der Instrumente, also die Steuung der einzelenen Instrumentenmittelwerte (beantwortet, dass wenn man einen Titel zufällig wählt aus der Grundgesamtheit, mit welcher Steuung man rechnen muss bei der Rendite, die man durch dieses Instrument bekommt)
+
+# die einzelnen Durschschnitte
+  mu_i <- colMeans(R)
+
+# Durchschnitt der Durchschnitte
+  mu_market <- mean(mu_i)
+
+# Varianz, hat aber einen Bias nach oben, da das Fünfjahresfenster zu klein ist, um die Rendite pro einzelinstrument verlässlich zu schätzen
+  var_rbar <- mean((mu_i - mu_market)^2)
+
+  list(
+    M = M,
+    T_obs = T_obs,
+    var_bar = var_bar,
+    cov_bar = cov_bar,
+    var_floor = var_floor,
+    cov_ratio = cov_ratio,
+    rho_bar = rho_bar,
+    mu_market = mu_market,
+    var_rbar = var_rbar
+  )
+}
+
+fct_analytical_solution_curve <- function(R, n_vec) {
+# nimmt die Parameter des fensters an
+  parameters <- fct_window_parameters(R)
+  M <- parameters$M
+
+# Aufbau zweiteiliger Gesamtvarianz, mit eigener Abweichung und der Abweichung des Mittelwerts von der Grundgesamtheit
+var_portfolio <- (1 / n_vec) * parameters$var_bar + ((n_vec - 1) / n_vec) * parameters$cov_bar
+
+# Korrektion, dass nicht unendlich Instrumente genommen wurden, um überschätzen zu verhindern, bie M = n verschwindet das Auswahlrisiko
+finite_pop_correction <- 1 - (n_vec - 1) / (M - 1)
+
+# erwartete quardierte Abweichung der Rendite des gesamten Portfolios von dem Marktmittelwert der Rendite
+var_selection <- (1 / n_vec) * parameters$var_rbar * finite_pop_correction
+
+# Das Gesamtrisiko, also die erwartete Portfoliovarianz mit var_portfolio und das Auswahlrisiko mit var_selection
+var_total <- var_portfolio + var_selection
+
+# erreichbares Plateau, wenn N=M, aber nicht cov(i,j), da M nicht gegen unendlich Strebt, beibehaltung gewisser Resteinzelvarianz
+total_floor <- parameters$var_floor
+
+tibble(
+  n = n_vec,
+  var_portfolio = var_portfolio,
+  var_selection = var_selection,
+  var_total = var_total,
+  var_floor = parameters$var_floor,
+  var_single = parameters$var_bar + parameters$var_rbar,
+  M = M,
+  var_bar = parameters$var_bar,
+  cov_bar = parameters$cov_bar,
+  cov_ratio = parameters$cov_ratio,
+  rho_bar = parameters$rho_bar,
+  var_rbar = parameters$var_rbar
+) |>
+mutate(
+# ein gewisser Aufschlag in Prozent vom Marktsockel ausgehend
+  excess_var = var_total / var_floor - 1
+)
+}
+
+usable_windows <- universes_n |>
+  filter(usable) |>
+  pull(window_id)
+
+# jeweilige Listen vorbereiten, so viel Platz reservieren, wie es Einträg gibt
+matrix_list <- vector(
+  "list",
+  length(usable_windows)
+)
+
+analytic_list <- vector(
+  "list",
+  length(usable_windows)
+)
+
+moments_list <- vector(
+  "list",
+  length(usable_windows)
+)
+
+# die Einträge der Listen mit den IDs deklarieren, spätere Filterung nach ID möglich
+names(matrix_list) <- usable_windows
+names(analytic_list) <- usable_windows
+names(moments_list) <- usable_windows
+
+for (i in usable_windows) {
+
+  window_data <- universes |>
+    filter(
+      window_id == i
+    )
+
+# die Matrix generieren und in das Listenobjekt legen zu der jeweiligen ID
+    R_mat <- fct_window_matrix(window_data)
+    matrix_list[[as.character(i)]] <- R_mat
+
+# gibt die Parameter aus, pro Portfoliogröße als eine Zeile
+    analytic_list[[as.character(i)]] <- fct_analytical_solution_curve(
+      R_mat,
+      n_stocks_vec
+    ) |>
+    mutate(
+      window_id = i,
+      .before = 1
+    )
+
+# Parameter der Fenster
+    moments_list[[as.character(i)]] <- as_tibble(
+      fct_window_parameters(R_mat)
+    ) |>
+# Fenster ID anfügen als erste Spalte
+    mutate(
+      window_id = i,
+      .before = 1
+    )
+}
+
+# Einträge der 22 Listen untereinander anhängen
+analytic_results <- bind_rows(analytic_list)
+moments_results <- bind_rows(moments_list)
+```
+
+```{r}
+#| label: "moments-variation"
+
+# Nachprüfen für Text, wie weit die Parameter zwischen den Fenstern auseinanderliegen, um Fünfjahresfenster zu rechtfertigen
+moments_variation <- moments_results |>
+  summarise(
+    rho_min = min(rho_bar),
+    rho_max = max(rho_bar),
+    var_min = min(var_bar),
+    var_max = max(var_bar),
+    M_min = min(M),
+    M_max = max(M),
+    n_windows = n()
+  ) |>
+  mutate(
+    var_factor = var_max / var_min
+  )
+
+gap_rel_min <- min((moments_results$var_floor / moments_results$cov_bar - 1) * 100)
+gap_rel_max <- max((moments_results$var_floor / moments_results$cov_bar - 1) * 100)
+```
+
+```{r}
+#| label: "concentration-analysis"
+
+# Liste mit direkter Länge reservieren
+concentration_list <- vector(
+  "list",
+  length(usable_windows)
+)
+
+# für jedes Fenster eine eigene Betrachtung
+for (k in seq_along(usable_windows)) {
+  w <- usable_windows[k]
+
+# Berechnen der Varianz pro Titel als Matrix Operation, greift auf jede Spalte zu in der ein Instrument steht, bildet auds den Monatsdaten pro Spalte eine Varianz des Instruments
+  v <- apply(
+    matrix_list[[as.character(w)]],
+    2,
+    var
+  )
+
+# Sortiert diese Varianzen der Instrumente nach den größten Werten, also absteigend
+  v_sorted <- sort(
+    v,
+    decreasing = TRUE
+  )
+
+  concentration_list[[k]] <- tibble(
+    window_id = w,
+# Schiefemaß, wäre Verteilung syymetrisch, würde 1 rauskommen, wenn sehr schief würde Mittelwert über median liegen und es würde ein Wert über 1 oder 2 etc. rauskommen
+    mean_median = mean(v) / median(v),
+# gibt den Anteil aus, der auf die 5 größten Varianzen zur Gesamtsumme entfällt
+    share_top_5 = sum(v_sorted[1:5]) / sum(v) * 100
+  )
+}
+
+concentration <- bind_rows(concentration_list) |>
+# M und cov_ratio mit einbinden
+  left_join(
+    moments_results |>
+      select(
+        window_id,
+        M,
+        cov_ratio
+      ),
+    by = "window_id"
+  ) |>
+  mutate(
+# wenn alle Varianzen gleich wären, würden sie den unteren Teil beitragen, dient als Referenz, um den überhöhten Beitrag im Vergleihc zu M einzuordnen
+    top5_equally_distr_variances = 5 / M * 100
+  )
+
+concentration_summary <- concentration |>
+  summarise(
+    mm_min = min(mean_median),
+    mm_max = max(mean_median),
+    top5_min = min(share_top_5),
+    top5_max = max(share_top_5),
+    equal_min = min(top5_equally_distr_variances),
+    equal_max = max(top5_equally_distr_variances)
+  )
+```
+
+```{r}
+#| label: "criterion-calc"
+
+# Prüft, bei welcher Titelanzahl pro Fenster und Threshold dieser Threshold nicht mehr überschritten wird, also die minimalste Anzahl
+criterion_results <- analytic_results |>
+  select(
+    window_id,
+    n,
+    excess_var
+  ) |>
+  crossing(
+    threshold = excess_over_floor
+  ) |>
+  filter(
+    excess_var <= threshold
+  ) |>
+  group_by(
+    window_id,
+    threshold
+  ) |>
+  summarise(
+    n_star = min(n),
+  ) |>
+  ungroup()
+
+stopifnot(
+  nrow(criterion_results) == length(usable_windows) * length(excess_over_floor)
+)
+```
+
+```{r}
+#| label: "window-analysis-function"
+
+# Baut die Renditematrizen mit angegebenen Parametern, Auswahl wie viele Beobachtungen mindesten im 60-Monatsfenster verfügbar sein sollen und ob die Point-in-time Logik angewendet werden soll
+fct_build_universes <- function(
+  returns_input,
+  min_obs = min_obs_window,
+  use_members = TRUE
+) {
+
+# Liste erstellen mit allen Instrumenten, die in Frage kommen
+  universe_list <- vector(
+    "list",
+    nrow(window_definition)
+  )
+
+  for (i in 1:nrow(window_definition)) {
+# nimmt die i-te Zeile heraus
+    w <- window_definition[i, ]
+
+    if (use_members) {
+# falls in der Funktion use_members auf TRUE gesetzt wurde, also die Point-in-time Logik verwendet wird, wird die If-Abfrage aktiviert und für members_i nur die ISINs in den Vektor gepackt, die zum Stichtag in der Grundgesamtheit waren
+      members_i <- members_pit |>
+        filter(
+          reference_date == w$start_month
+        ) |>
+        pull(isin)
+    } else {
+# in dem Fall dann einfach alle
+      members_i <- unique(returns_input$isin)
+    }
+
+    universe_list[[i]] <- returns_input |>
+      filter(
+# nimmt nur die qualifizierenden ISINs an
+        isin %in% members_i,
+        month >= w$start_month,
+        month <= w$end_month
+      ) |>
+      group_by(isin) |>
+# festgelegte Mindestbeobachtungen müssen vorhanden sein
+      filter(
+        n() >= min_obs
+      ) |>
+      ungroup() |>
+# window_id anhängen
+      mutate(
+        window_id = w$window_id
+      )
+  }
+
+  bind_rows(universe_list)
+
+}
+
+fct_window_analysis <- function(
+  returns_input,
+# Bezeichnet die spätere Variante (zb. ob Kappung verwendet wurde oder nicht)
+  variant,
+  min_obs = min_obs_window,
+  use_members = TRUE
+) {
+# aufruf der zuvor erstellten Funktion, um ISINs, Renditen pro Monat und pro Fenster zu erhalten
+  universes_x <- fct_build_universes(returns_input, min_obs, use_members)
+
+  windows_x <- universes_x |>
+    group_by(window_id) |>
+    summarise(
+# wie viele Instrumente gibt es pro Fenster
+      n_titles = n_distinct(isin)
+    ) |>
+    ungroup() |>
+    filter(
+# behält nur jene Fenster, welche die Mindestanzahl an Instrumenten haben als Grundgesamtheit
+      n_titles >= min_universe_size
+    ) |>
+    pull(window_id)
+
+  matrix_list_x <- vector(
+    "list",
+    length(windows_x)
+  )
+  moments_list_x <- vector(
+    "list",
+    length(windows_x)
+  )
+  analytic_list_x <- vector(
+    "list",
+    length(windows_x)
+  )
+
+  names(matrix_list_x) <- windows_x
+
+  for (k in seq_along(windows_x)) {
+# k ist die Position in der Liste, wohingegen i die Fenster ID ist
+# wenn ein Fenster nicht in der windows_x Liste ist, fallen k und i auseinander, deswegen die Trennung
+    i <- windows_x[k]
+
+    window_data <- universes_x |>
+      filter(window_id == i)
+
+# schon bestehende Funktion verwenden, um aus Long Liste ein Wide Format Liste zu machen mit Monaten als Zeilen und ISINs als Spalten
+    R_mat <- fct_window_matrix(window_data)
+    matrix_list_x[[k]] <- R_mat
+
+# erstellt Tibble mit einer Zeile und den Parametern als Spalten
+    moments_list_x[[k]] <- as_tibble(
+      fct_window_parameters(
+        R_mat
+      )
+    ) |>
+    mutate(
+      window_id = i,
+      .before = 1
+    )
+
+# 250 Zeilen pro Portfoliogröße, gibt die window_id an mit den nötigen n, die für die excess_var erforderlich sind
+    analytic_list_x[[k]] <- fct_analytical_solution_curve(
+      R_mat,
+      n_stocks_vec
+    ) |>
+    select(
+        n,
+        excess_var
+    ) |>
+    mutate(
+      window_id = i,
+      .before = 1
+    )
+  }
+
+  moments_x <- bind_rows(moments_list_x)
+
+  criterion_x <- bind_rows(analytic_list_x) |>
+# bei 3 Schwellenwerten wird pro Zeile jeweils 3 mal eine neue Zeile erstellt mit jeweils einem anderen Schwellenwert, das Kartesische Produkt
+    crossing(
+      threshold = excess_over_floor
+    ) |>
+    filter(
+# filtert alle Zeilen, bei denen excess_var unter dem Schwellenwert der Zeile sind
+      excess_var <= threshold
+    ) |>
+# wird nach Fenster und Schwelle gruppiert
+    group_by(
+      window_id,
+      threshold
+    ) |>
+# sucht die Anzahl an Instrumenten aus (also n), die innerhalb eines Fensters für einen Spezifischen Schwellenwert das erste mal mit excess_var den Schwellenwert unterbietet. da die Kurve rein mathematisch bedingt streng monoton fallend ist, kann min(n) angewandt werden
+    summarise(
+      n_star = min(n)
+    ) |>
+    ungroup()
+
+  list(
+    variant = variant,
+    n_windows = length(windows_x),
+    matrix_list_x = matrix_list_x,
+    moments = moments_x |>
+      mutate(
+        variant = variant
+      ),
+    criterion = criterion_x |>
+      mutate(
+        variant = variant
+      )
+  )
+}
+```
+
+### Parameter der Grundgesamtheit
+
+Elton und Gruber argumentieren, dass eine aufwendige Simulation überflüssig sei, sobald es eine analytische Referenzlösung mit Zusammenhang zwischen Portfoliogröße und Risiko gebe [Vgl. @elton_risk_1977, 416]. Außerdem betonen sie, dass die erwartete Portfoliovarianz $E(\sigma^2_p)$ für ein gleichgewichtetes Portfolio [In Anlehnung an @markowitz_portfolio_1952, 81; Vgl. @elton_risk_1977, 418]:
+
+$$
+E(\sigma_p^2) = \frac{1}{N}\overline{\sigma^2}+ \frac{N-1}{N}\overline{\text{cov}(i,j)}, 
+$$ {#eq-portfolio-variance}
+
+nur die Durchschnitte der Varianz $\overline{\sigma^2}$ und Kovarianz $\overline{\text{cov}(i,j)}$ der jeweiligen Grundgesamtheit verlange. Mit steigender Portfoliogröße $N$ sinkt das Risiko so lange, bis es sich der durchschnittlichen Kovarianz $\overline{\text{cov}(i,j)}$ als Grenzwert annähert [Vgl. @elton_risk_1977, 418]. Diese Implikation ist jedoch nur für beliebig große Grundgesamtheiten von Bedeutung, da ein Anleger nur die maximale Anzahl an Instrumenten mit $N = M$ halten kann und $M$ hierbei der gewählten Grundgesamtheit entspricht. Für endliche $M$ bleibt in @eq-portfolio-variance eine Restgewichtung der durchschnittlichen Varianz $\overline{\sigma^2}$ mit dem Faktor $\frac{1}{M}$ bestehen, was den erreichbaren Sockel um $\frac{1}{M} \left(\overline{\sigma^2} - \overline{\text{cov}(i,j)} \right)$ über die durchschnittliche Kovarianz $\overline{\text{cov}(i,j)}$ hinaus anhebt.
+
+Die in @eq-portfolio-variance verlangte durchschnittliche Kovarianz $\overline{\text{cov}(i,j)}$ kann anstelle der $\frac{M(M-1)}{2}$ erforderlichen Kovarianzen durch eine Vereinfachung mit $2M$ Parametern durch $\overline{\text{cov}(i,j)} = \frac{M}{M-1}\left[\sigma^2_I - \frac{1}{M} \overline{\sigma^2} \right]$ berechnet werden, wobei $\sigma_I^2$ die Varianz des gleichgewichteten Portfolios darstellt, wenn alle $M$ Instrumente der Grundgesamtheit mit in die Berechnung aufgenommen werden.^[Vgl. ebd.]
+
+Dadurch, dass @eq-portfolio-variance für jede Grundgesamtheit gilt, kann die Point\nobreakdash-in\nobreakdash-Time\nobreakdash-Logik für jedes Fenster angewendet werden. Da CDAX\nobreakdash-Mitglieder über die Zeit variieren, gilt dies auch für die definierten Instrumente der Grundgesamtheiten je Fenster. Ein naiver Anleger hatte zu den damaligen Stichtagen nur die verfügbaren Instrumente zur Auswahl. Eine über den Beobachtungszeitraum festgelegte Grundgesamtheit ist keine Alternative.
+
+Die Schwankungen, welche über die Fenster hinweg auftreten, sind belegbar (siehe @sec-descriptive) und begründen eine Fensterbetrachtung anstelle einer zusammenfassenden Gesamtbetrachtung. Eine Stauchung der Parameter, welche eine Verwässerung der Aussagekraft der Parameter zur Folge hätte, stellt aufgrund dieser Schwankungen keine Option dar.
+
+Folgend wird nun eine Renditematrix $R$ für jedes der Fenster mit den Monaten als Zeilen gebildet (im Standardfall $60$ Zeilen). Die Spalten repräsentieren die Instrumente der Grundgesamtheit des Stichtags und damit auch die Anzahl der Renditen, die die Grundgesamtheit pro Monat beinhaltet. Mit $R$ kann dann die Kovarianzmatrix berechnet werden, auf deren Hauptdiagonale die Varianzen der Instrumente verzeichnet sind. Der Durchschnitt dieser Hauptdiagonale bildet die mittlere Varianz der Renditen des Fensters ab. Als Kennzahlen für die einzelnen Fenster werden die durchschnittliche Paarkorrelation $\overline{\rho}$ zur Bestimmung der Korrelation in der Grundgesamtheit und das Verhältnis $\overline{\text{cov}(i,j)} / \overline{\sigma^2}$ herangezogen, welches im Folgenden als Kovarianzverhältnis bezeichnet wird. Wenn man @eq-portfolio-variance durch die durchschnittliche Varianz teilt, ist die Höhe des Portfoliorisikos relativ zur durchschnittlichen Einzelvarianz neben der Anzahl der Titel nur von dem Kovarianzverhältnis abhängig. Mit einer großen Grundgesamtheit kann so der Anteil des nicht wegdiversifizierbaren Einzelrisikos angegeben werden [Vgl. @goetzmann_long-term_2001, 17]. Der Verlauf der Risikoreduktionskurve wird somit bedeutend durch das Kovarianzverhältnis bestimmt.
+
+### Erreichbarer Sockel {#sec-reachable-threshold}
+
+Wenn ein Anleger gleichgewichtet die gesamte Grundgesamtheit hält, so gilt im Fall $N = M$ der maximal mögliche Diversifizierungseffekt mit:
+
+$$
+\sigma_I^2 = \frac{1}{M}\overline{\sigma^2} + \frac{M-1}{M}\overline{\text{cov}(i,j)},
+$$ {#eq-floor}
+
+wobei dies kein theoretischer Grenzwert, sondern ein erreichbares Niveau ist. Dieses Niveau $\sigma_I^2$ wird im Folgenden als Sockel bezeichnet. Sobald mit $N = M$ die gesamte Grundgesamtheit mit in das Portfolio einfließt, verschwindet der Effekt der Auswahlstreuung der Portfolios gegenüber dem Grundgesamtheitsportfolio. Für ein Portfolio mit $N < M$ gibt es in diesem Sinne $\binom{M}{N}$ Möglichkeiten zur Portfoliobildung. Hierdurch besteht die Möglichkeit, verschiedene Portfolios mit unterschiedlichen Varianzen zu ziehen, wozu @eq-portfolio-variance den Erwartungswert über alle möglichen Auswahlen liefert.
+
+### Gesamtrisiko {#sec-total-risk}
+
+Elton und Gruber merken an, dass es ein Risiko gebe, als naiver Anleger eine ungünstige Titelauswahl zu treffen [Vgl. @elton_risk_1977, 416]. Sie unterscheiden deshalb zwei Komponenten des Risikos, die ein Portfolio charakterisieren. Es gebe die Varianz der Portfoliorendite um den eigenen Erwartungswert des Portfolios und die Abweichung der erwarteten Rendite des Portfolios von der Rendite der gleichgewichteten Grundgesamtheit:
+
+$$
+E(\sigma_{Tp}^2) = \frac{1}{N}\overline{\sigma^2}
++ \frac{N-1}{N}\overline{\text{cov}(i,j)}
++ \frac{1}{N}\left(1 - \frac{N-1}{M-1}\right)\sigma_{\overline{r}}^2
+$$ {#eq-total-risk}
+
+mit $\sigma_{\overline{r}}^2 = E(\overline{r}_i - \overline{I})^2$, wobei $\overline{r}_i$ die mittlere Rendite von einem Titel $i$ und $\overline{I}$ die Durchschnittsrendite des gleichgewichteten Grundgesamtheitsportfolios darstellen [Vgl. @elton_risk_1977, 420]. Die ersten beiden Summanden entsprechen der erwarteten Portfoliovarianz aus @eq-portfolio-variance. Der hinzukommende dritte Summand wird im Folgenden als das Auswahlrisiko bezeichnet. Beim Halten aller Titel der Grundgesamtheit mit $N = M$ nimmt $\left(1 - \frac{N-1}{M-1}\right)$ den Wert null an und das Auswahlrisiko verschwindet. Somit sinkt mit mehr Instrumenten im Portfolio das Risiko, schlecht abschneidende Instrumente zu ziehen. Bei der Aufnahme eines einzigen Instruments in das Portfolio mit $N = 1$ folgt aus @eq-total-risk das Gesamtrisiko mit $\overline{\sigma^2} + \sigma^2_{\overline{r}}$, demnach die Summe aus der Schwankung des Instruments um den eigenen Mittelwert und dem Auswahlrisiko. Die im Auswahlrisiko enthaltene Querschnittsvarianz $\sigma_{\overline{r}}^2$ wird mit 60 Beobachtungen aus fünf Jahren je Instrument berechnet. Eine Einschränkung ist die Tatsache, dass Renditedaten ein großes Grundrauschen aufweisen, vor allem bei einem kurzen Betrachtungszeitraum. Merton zeigt in dem Sinne, dass die Genauigkeit des Mittelwerts von Renditedaten von der Länge des Beobachtungszeitraums abhänge und nicht von der Dichte der Beobachtungen innerhalb dieses Zeitraums [Vgl. @merton_estimating_1980, 356]. Da Einzelrenditendurchschnitte für die Querschnittsvarianz verwendet werden, ist die Erkenntnis übertragbar. Die Querschnittsvarianz ist daher tendenziell nach oben verzerrt und gilt als obere Grenze für die tatsächliche Streuung. Im Erwartungswert ist das Auswahlrisiko bereits enthalten. Das Stichprobenrisiko, welches sich davon unterscheidet, ist die Streuung des Gesamtrisikos einzelner Portfolios um diesen Erwartungswert, wobei dies erst durch die Simulation erfasst wird.
+
+### Entscheidungskriterium {#sec-criterion-n}
+
+Mit $N = M$ Instrumenten im Portfolio ergibt sich der Sockel mit einer monoton fallenden Kurve nach @eq-total-risk. Um die Realität des naiven Anlegers abzubilden, wird ein Kriterium gebildet, das die Minimalanzahl $N^*$ an Titeln im Portfolio bestimmt. Hierbei wird sich an Elton und Gruber orientiert, welche eine minimale Titelanzahl berechnen, für die der Aufschlag des erwarteten Gesamtrisikos relativ zum Sockel einen Schwellenwert nicht übersteigt. Die vorliegende Arbeit verwendet dieselben Schwellenwerte von \qty{20}{\percent}, \qty{10}{\percent} und \qty{5}{\percent}. Andere Studien fragen, bezogen auf die Titelanzahl, nach dem Anteil des abgebauten Risikos und gelangen dadurch zu anderen Titelanzahlen (siehe @sec-change-of-findings).
+
+Die Bestimmung der nötigen Titelanzahl erfolgt pro Fenster mit jeweiliger analytischer Kurve, welche den Erwartungswert verdeutlicht. Die Simulation ergänzt diese Ergebnisse um die Streuung über die Ziehungen.
+
+# Empirische Ergebnisse
+
+## Deskriptive Statistik {#sec-descriptive}
+
+```{r}
+#| label: "check-relationship-var-cor"
+
+# prüft ob auf stark schwankende Märkte auch eine hohe Korrelation folgt
+cor_var_rho <- cor(
+  moments_results$var_bar,
+  moments_results$rho_bar
+)
+```
+
+```{r}
+#| label: "mean-rho-non-overlap"
+
+# rechnet den Durchschnitt der nicht überlappenden Fenster aus, um analog zu Alexeev/Tapon einen Mittelwert von der Korrelation über den Gesamten Beobachtungszeitraum zu bekommen, bei einfachem Mittel über die Fenster würden durch die wiederholung mehrer Monate zwischen den Fenstern die Korrelationen in den mittleren Jahren stark übergewichtet (da kein klarer Trend vorhanden eher marginaler Unterschied)
+
+windows_nonoverlap <- seq(
+  min(usable_windows),
+  max(usable_windows),
+  by = window_months / step_months
+)
+
+rho_nonoverlap <- mean(
+  moments_results$rho_bar[moments_results$window_id %in% windows_nonoverlap]
+)
+```
+
+```{r}
+#| label: "variance-inline"
+
+# Jahre der Extremwerte bestimmen
+
+year_var_max <- format(
+  window_definition$start_month[
+    window_definition$window_id == moments_results$window_id[which.max(moments_results$var_bar)]
+  ],
+  "%Y"
+)
+
+year_var_min <- format(
+  window_definition$start_month[
+    window_definition$window_id == moments_results$window_id[which.min(moments_results$var_bar)]
+  ],
+  "%Y"
+)
+
+year_rho_max <- format(
+  window_definition$start_month[
+    window_definition$window_id == moments_results$window_id[which.max(moments_results$rho_bar)]
+  ],
+  "%Y"
+)
+
+year_rho_min <- format(
+  window_definition$start_month[
+    window_definition$window_id == moments_results$window_id[which.min(moments_results$rho_bar)]
+  ],
+  "%Y"
+)
+```
+
+Die Variation der Parameter ist in @tbl-window-parameters pro Fenster ersichtlich. Den Verlauf über die Zeit zeigt @fig-parameter-development im Anhang A.3.1. Auffallend ist der Rückgang der durchschnittlichen Varianz $\overline{\sigma^2}$ pro Fenster ausgehend von dem Maximum mit `r fct_num( moments_variation$var_max, 4)` im Fenster startend in `r year_var_max` und der Abfall bis hin zum Minimum mit `r fct_num(moments_variation$var_min, 4)` im Fenster ab `r year_var_min`. Maximum und Minimum unterscheiden sich um das `r fct_num(round(moments_variation$var_factor, 1), 1)`\nobreakdash-Fache. Die Standardabweichung, also die Wurzel der durchschnittlichen Varianz, liegt analog zwischen `r fct_pct(round(sqrt(moments_variation$var_min) * 100, 1), 1)` und `r fct_pct(round(sqrt(moments_variation$var_max) * 100, 1), 1)`. Der Abfall der Varianz ist dabei nicht monoton, während sie in den Fenstern, welche zwischen 2004 und 2007 beginnen, nochmal leicht ansteigt, fällt sie ab 2008 weiter ab.
+
+Die durchschnittliche Varianz $\overline{\sigma^2}$ liegt deutlich über der Varianz eines typischen Titels. Bei allen Fenstern beträgt sie das `r fct_num(concentration_summary$mm_min, 1)`- bis `r fct_num(concentration_summary$mm_max, 1)`\nobreakdash-Fache der Medianvarianz (siehe Anhang A.3.2 für Top\nobreakdash-Fünf\nobreakdash-Anteile). Dennoch ist das arithmetische Mittel sinnvoll, da ein naiver Anleger die Titel ohne Kriterien und Vorwissen auswählt und folglich extreme Einzelvarianzen auftreten können. 
+
+Die durchschnittliche Paarkorrelation $\overline{\rho}$ liegt über die Fenster hinweg zwischen `r fct_num(round(moments_variation$rho_min, 3), 3)` und `r fct_num(round(moments_variation$rho_max, 3), 3)` mit dem Minimum im Fenster startend in `r year_rho_min` und dem Maximum in `r year_rho_max`, wobei diese am Ende bis auf `r fct_num(round(tail(moments_results$rho_bar, 1), 3), 3)` fällt. Dabei folgt die durchschnittliche Paarkorrelation nicht dem Verlauf der Varianz mit einer Korrelation über die Fenster hinweg zwischen durchschnittlicher Paarkorrelation und Varianz von `r fct_num(round(cor_var_rho, 2), 2)`. Dies wird verdeutlicht durch die Niveaus beider Kennzahlen zwischen den Fenstern startend in 2017 und 2018. Während die durchschnittliche Varianz in dieser Zeit von \num{0.0319} auf \num{0.0264} fällt, steigt die durchschnittliche Paarkorrelation von \num{0.206} auf \num{0.230}. Aufgrund der starken Überlappung der Fenster (siehe @sec-simulation-design) ist die Erkenntnis rein deskriptiv. Alexeev und Tapon errechnen bei fünf Märkten von 1975 bis 2011 Durchschnittskorrelationen zwischen 0,07 und 0,16 [Vgl. @alexeev_equity_2013, 31]. Wenn die in dieser Arbeit berechneten durchschnittlichen Paarkorrelationen über die überlappungsfreien Fenster hinweg gemittelt werden, ergibt sich eine Korrelation von `r fct_num(round(rho_nonoverlap, 2), 2)` und liegt damit innerhalb ihrer Spannweite. Es muss jedoch beachtet werden, dass Alexeev und Tapon Tagesdaten verwenden und ihre Korrelationen unter Umständen nach unten verzerrt sind. Wie bereits in @sec-design-dependency erklärt, wird die Korrelation bei Tagesdaten durch Illiquidität verringert. Der deutsche Markt ist außerdem bei ihnen nicht als Grundgesamtheit enthalten, wodurch ein Vergleich nicht direkt möglich ist.^[Vgl. ebd., S. 1 f.] Neben diesen Einschränkungen sind deren Daten 37\nobreakdash-Jahres\nobreakdash-Durchschnitte. Die hier vorliegende Arbeit verwendet Fünfjahresfenster, welche von 2000 bis 2025 reichen.
+
+Die Größe der Grundgesamtheit schwankt im Beobachtungszeitraum zwischen `r moments_variation$M_min` und `r moments_variation$M_max`. Nach 2007 ist ein durchgehender Rückgang der Titel erkennbar. Die Zahl der Indexmitglieder hat sich darüber hinaus, ausgehend vom Stichtag innerhalb der Fenster, über die Zeit von `r n_members_first` auf `r n_members_last` verringert und somit um `r fct_pct(round((1 - n_members_last / n_members_first) * 100), 0)` verkleinert.
+
+Der aus @eq-floor abgeleitete Sockel $\sigma_I^2$ reicht pro Fenster von `r fct_num(min(moments_results$var_floor), 5)` bis `r fct_num(max(moments_results$var_floor), 5)`. Die endliche Grundgesamtheit bewirkt hierbei, dass ein in @sec-reachable-threshold eingeführter Teil der durchschnittlichen Einzelvarianz neben der Kovarianz $\overline{\text{cov}(i,j)}$ erhalten bleibt mit Werten zwischen `r fct_pct(gap_rel_min, 1)` und `r fct_pct(gap_rel_max, 1)`. Bei niedrigen durchschnittlichen Paarkorrelationen ist dieser Wert am größten. Dies liegt aber weniger an der Veränderung der Restvarianz und ist größtenteils auf die Bezugsgröße der Kovarianz zurückzuführen. Durch geringere Korrelation sinkt die Kovarianz wodurch der Betrag der Restvarianz relativ dazu größer wird.
+
+```{r}
+#| label: "tbl-window-parameters"
+#| tbl-cap: "Parameter der Grundgesamtheit und erforderliche Titelanzahl pro rollierendem Fenster."
+#| tbl-pos: "tbp"
+
+# parameter und erforderliche Titelanzahlen je Fenster für Tabelle vorbereiten
+moments_results |>
+  left_join(
+    window_definition |>
+      select(
+        window_id,
+        start_month,
+        end_month
+      ),
+    by = "window_id"
+  ) |>
+  left_join(
+    criterion_results |>
+      pivot_wider(
+        names_from = threshold,
+        values_from = n_star,
+        names_prefix = "n_star_"
+      ),
+    by = "window_id"
+  ) |>
+  transmute(
+    "Fenster" = window_id,
+    "Zeitraum" = paste0(
+      format(
+        start_month,
+        "%Y"
+      ),
+      "--",
+      format(
+        end_month,
+        "%Y"
+      )
+    ),
+    "M" = M,
+    "$\\overline{\\sigma^2}$" = fct_num(var_bar, 4),
+    "$\\overline{\\text{cov}(i,j)}$" = fct_num(cov_bar, 5),
+    "$\\sigma_I^2$" = fct_num(var_floor, 5),
+    "$\\frac{\\sigma_I^2}{\\overline{\\text{cov}}}-1$" = fct_pct((var_floor / cov_bar - 1) * 100, 1),
+    "$\\overline{\\rho}$" = fct_num(rho_bar, 3),
+    "$N^*_{20\\,\\%}$" = fct_num(n_star_0.2, 0),
+    "$N^*_{10\\,\\%}$" = fct_num(n_star_0.1, 0),
+    "$N^*_{5\\,\\%}$" = fct_num(n_star_0.05, 0)
+  ) |>
+  knitr::kable(
+    format = "latex",
+    booktabs = TRUE,
+    escape = FALSE,
+    align = c(
+      "r", "l", "r", "r", "r", "r", "r", "r", "r", "r", "r"
+    )
+  ) |>
+  kable_styling(
+    latex_options = "scale_down"
+  )
+```
+
+## Risikoreduktionskurve {#sec-risk-reduction-curve}
+
+In @fig-risk-reduction-curve sind die durch @eq-total-risk berechneten Aufschläge über dem erreichbaren Sockel nach @eq-floor für alle Fenster dargestellt. Dabei ist ein ähnlicher Verlauf bei allen Fenstern erkennbar mit der langsameren Annäherung an den Sockel, je größer $N$ wird. Selbst bei 100 Titeln über alle Fenster hinweg ist noch ein Diversifizierungspotenzial vorhanden. Erst durch das Halten der kompletten Grundgesamtheit ist das per Definition festgelegte Potenzial der Diversifizierung ausgeschöpft. Weiter ist erkennbar, dass der Kurvenverlauf sich dem Kovarianzverhältnis anpasst, wobei niedrige Kovarianzverhältnisse in Fenstern die Kurve langsamer fallen lassen.
+
+```{r}
+#| label: "fig-risk-reduction-curve"
+#| fig-cap: "Aufschlag über dem erreichbaren Sockel nach Portfoliogröße, je rollierendem Fenster."
+#| fig-scap: "Aufschlag über dem Sockel nach Portfoliogröße"
+#| fig-pos: "tbp"
+
+# aufschlag über sockel je Fenster, schwellenwerte als gestrichelte Linien
+analytic_results |>
+  ggplot(
+    aes(
+      x = n,
+      y = excess_var,
+      group = window_id,
+      colour = cov_ratio
+    )
+  ) +
+  geom_hline(
+    yintercept = excess_over_floor,
+    linetype = "dashed",
+    colour = "grey55",
+    linewidth = 0.3
+  ) +
+  geom_line(
+    linewidth = 0.5,
+    alpha = 0.85
+  ) +
+  annotate(
+    "text",
+    x = 250,
+    y = excess_over_floor,
+    label = sprintf(
+      "%.0f %%",
+      excess_over_floor * 100
+    ),
+    hjust = 1,
+    vjust = -0.6,
+    size = 2.8,
+    colour = "grey35",
+    family = "NewCM10"
+  ) +
+  coord_cartesian(
+    ylim = c(0, 0.3)
+  ) +
+# einfäbrung nach kovarianzverhältnis
+  scale_colour_viridis_c(
+    labels = scales::label_number(decimal.mark = ","),
+    option = "mako",
+    end = 0.85,
+    name = "Kovarianzverhältnis"
+  ) +
+  scale_x_continuous(
+    breaks = seq(
+      0,
+      250,
+      by = 50
+    ),
+    expand = expansion(
+      mult = c(0.01, 0.02)
+    )
+  ) +
+  scale_y_continuous(
+    labels = scales::label_percent(
+      decimal.mark = ",",
+      suffix = " %"
+    ),
+    breaks = seq(
+      0,
+      0.3,
+      by = 0.05
+    )
+  ) +
+  guides(
+    colour = guide_colorbar(reverse = TRUE)
+  ) +
+  labs(
+    x = "Anzahl der Titel im Portfolio",
+    y = "Aufschlag über dem Sockel"
+  ) +
+  theme_minimal() +
+  theme(
+    text = element_text(family = "NewCM10")
+  )
+```
+
+```{r}
+#| label: "risk-reduction-share"
+
+share_rbar <- moments_results$var_rbar / (moments_results$var_bar + moments_results$var_rbar) * 100
+
+share_rbar_min <- min(share_rbar)
+share_rbar_max <- max(share_rbar)
+```
+
+```{r}
+#| label: "criterion-summary"
+
+# parameter der erforderlciehn Titelanzahl über alle Fenster je Schwellen
+criterion_summary <- criterion_results |>
+  group_by(threshold) |>
+  summarise(
+    n_min = min(n_star),
+    n_median = median(n_star),
+    n_max = max(n_star)
+  ) |>
+  ungroup()
+# minimum
+n_min_20 <- criterion_summary$n_min[criterion_summary$threshold == 0.20]
+# maximum
+n_max_20 <- criterion_summary$n_max[criterion_summary$threshold == 0.20]
+# median aufrunden, da nur ganze titel gehalten werden koennen
+n_median_20 <- ceiling(criterion_summary$n_median[criterion_summary$threshold == 0.20])
+
+n_min_10 <- criterion_summary$n_min[criterion_summary$threshold == 0.10]
+n_max_10 <- criterion_summary$n_max[criterion_summary$threshold == 0.10]
+n_median_10 <- ceiling(criterion_summary$n_median[criterion_summary$threshold == 0.10])
+
+n_min_05 <- criterion_summary$n_min[criterion_summary$threshold == 0.05]
+n_max_05 <- criterion_summary$n_max[criterion_summary$threshold == 0.05]
+n_median_05 <- ceiling(criterion_summary$n_median[criterion_summary$threshold == 0.05])
+```
+
+Der Verlauf, der in @fig-risk-reduction-curve erkennbar ist, ergibt sich nach @eq-total-risk aus zwei Teilen. Das berechnete Auswahlrisiko bei einem Titel im Portfolio trägt nur zwischen `r fct_pct(share_rbar_min, 1)` und `r fct_pct(share_rbar_max, 1)` zum Gesamtrisiko bei. Dabei fällt dieses Risiko mit wachsendem $N$ schneller als die erwartete Portfoliovarianz, da es keinen Sockel besitzt und durch die Endlichkeitskorrektur mit $N = M$ verschwindet. Somit kann der Verlauf der Risikoreduktionskurve fast vollständig durch die erwartete Portfoliovarianz erklärt werden.
+
+Die in @sec-criterion-n definierte Mindestanzahl $N^*$ kann an den Schnittpunkten der Schwellenwerte mit den Kurven in @fig-risk-reduction-curve und in @tbl-window-parameters abgelesen werden. Für einen Aufschlag von \qty{20}{\percent} über dem Sockel sind zwischen `r n_min_20` und `r n_max_20` Titel nötig mit einem Median von `r n_median_20`.[^4] Der Aufschlag von \qty{10}{\percent} verlangt zwischen `r n_min_10` und `r n_max_10` Titel mit einem Median von `r n_median_10`. Für \qty{5}{\percent} werden zwischen `r n_min_05` und `r n_max_05` Titel gefordert mit einem Median von `r n_median_05`.
+
+[^4]: Die Ausarbeitung betrachtet ausschließlich ganze Titel, die ein Anleger hält. Sofern der Median eine Kommazahl ergibt, wird diese auf die nächsthöhere Ganzzahl aufgerundet, um das Kriterium weiterhin einzuhalten.
+
+Es zeigt sich eine sehr große Spannweite der erforderlichen Titelanzahl zwischen den Fenstern. Dabei steigt die Anzahl, je strenger das Kriterium ausfällt, also je kleiner der aufgeschlagene Prozentsatz ist. Die Spannweite wird ersichtlich, sobald man das \qtystr{20}{\percent}\nobreakdash-Kriterium mit dem \qtystr{5}{\percent}\nobreakdash-Kriterium vergleicht. Während ersteres eine Breite von `r n_max_20 - n_min_20` Titeln beträgt, hat letzteres eine Breite von `r n_max_05 - n_min_05` Titeln. Werden diese Erkenntnisse mit Elton und Gruber verglichen, zeigt sich, dass deren Werte deutlich unter den hier berechneten liegen (siehe @sec-change-of-findings).
+
+## Verteilungsperspektive {#sec-distribution-perspective}
+
+```{r}
+#| label: "simulation-function"
+
+# monte carlo simulation für ein Fenster
+# R = Renditematrix, n_vec = portfoliogrößen, n_draws = ziehungen je groesse
+fct_simulate_window <- function(R, n_vec, n_draws, probs = confidence_levels) {
+
+# Anzahl monate,
+  T_obs <- nrow(R)
+# groesse grundgesamtheit
+  M <- ncol(R)
+# mittlere Rendite
+  I_bar <- mean(colMeans(R))
+
+# ergebnisliste mit einem eintrage je portfoliogroesse
+  out <- vector(
+    "list",
+    length(n_vec)
+  )
+
+# schleife über alle Ziehungen
+  for (k in seq_along(n_vec)) {
+
+    n <- n_vec[k]
+
+# Speichert portfoliovarianz und auswahlrisiko jeder Ziehung
+    var_portfolio <- numeric(n_draws)
+    var_selection <- numeric(n_draws)
+
+# schleife über alle Ziehungen
+    for (d in seq_len(n_draws)) {
+
+# zufällige Auswahl von n titeln ohne zuruekclegen
+      selection <- sample.int(M, n)
+
+      p <- rowMeans(
+        R[, selection, drop = FALSE]
+      )
+
+# varianz um eigenne mittelwert und quadrierte abweichung vom mittelwert der grundgesamteheit
+      var_portfolio[d] <- var(p)
+      var_selection[d] <- (mean(p) - I_bar)^2
+    }
+
+# gesamtrisiko je ziehung
+    var_total <- var_portfolio + var_selection
+
+# alles zusammenführen
+    out[[k]] <- tibble(
+      n = n,
+      var_portfolio_mean = mean(var_portfolio),
+      var_selection_mean = mean(var_selection),
+      var_total_mean = mean(var_total),
+      mc_se = sd(var_total) / sqrt(n_draws),
+      quantile_level = probs,
+      var_total_q = as.numeric(quantile(
+        var_total,
+        probs = probs
+        )
+      )
+    )
+  }
+
+  bind_rows(out)
+}
+```
+
+```{r}
+#| label: "simulation-run"
+#| cache: true
+#| dependson: ["analysis-parameter", "simulation-function", "analytical-reference"]
+#| output: false
+
+# ergebisse mit einem eintrag je fenster
+sim_list <- vector(
+  "list",
+  length(usable_windows)
+)
+
+names(sim_list) <- usable_windows
+
+# fortscirttsanziege
+pb <- txtProgressBar(
+  min = 0,
+  max = length(usable_windows),
+  style = 3
+)
+
+# simulation fuer jedes fenster
+for (i in seq_along(usable_windows)) {
+
+  w <- usable_windows[i]
+
+# seed fuer reproduzierbarkeit
+  set.seed(mc_seed + w)
+
+# simulation auf renditematrix des fensters
+  sim_list[[as.character(w)]] <- fct_simulate_window(
+    matrix_list[[as.character(w)]],
+    n_stocks_vec,
+    n_portfolios
+  ) |>
+  mutate(
+    window_id = w,
+    .before = 1
+  )
+
+  setTxtProgressBar(
+    pb,
+    i
+  )
+}
+
+close(pb)
+
+sim_summary <- bind_rows(sim_list)
+```
+
+```{r}
+#| label: "convergence-check"
+
+convergence_check <- sim_summary |>
+  distinct(
+    window_id,
+    n,
+    var_portfolio_mean,
+    var_selection_mean,
+    var_total_mean,
+    mc_se
+  ) |>
+  inner_join(
+    analytic_results |>
+      select(
+        window_id,
+        n,
+        var_portfolio,
+        var_selection,
+        var_total
+      ),
+    by = c(
+      "window_id",
+      "n"
+    )
+  ) |>
+  mutate(
+# absolute relative abwiechung sowie abweichung in standardfehlern
+    diff_portfolio = var_portfolio_mean - var_portfolio,
+    diff_selection = var_selection_mean - var_selection,
+    diff_total = var_total_mean - var_total,
+    rel_diff_total = diff_total / var_total,
+    z_score = diff_total / mc_se
+  )
+
+convergence_summary <- convergence_check |>
+  summarise(
+    max_rel_diff = max(abs(rel_diff_total)),
+    median_rel_diff = median(abs(rel_diff_total)),
+    share_within_2se = mean(abs(z_score) <= 2)
+  )
+```
+
+```{r}
+#| label: "criterion-quantile"
+
+criterion_quantile <- sim_summary |>
+  inner_join(
+    moments_results |>
+      select(
+        window_id,
+        var_floor
+      ),
+    by = "window_id"
+  ) |>
+  mutate(
+    excess_var_q = var_total_q / var_floor - 1
+  ) |>
+  crossing(
+    threshold = excess_over_floor
+  ) |>
+  arrange(
+    window_id,
+    quantile_level,
+    threshold,
+    desc(n)
+  ) |>
+  group_by(
+    window_id,
+    quantile_level,
+    threshold
+  ) |>
+# es wurde absteigend nach n sortiert, nach Window id und Quantil. Nachdem dies passiert ist, wird von der rechten seite ausgehend geschaut, ob die jeweiligen N das Kriterium erfüllen. Durch cumall() wird geschaut ob beispielsweise 250 das kriterium erfüllt, dann für 249 und so weiter. Dies geht so lange weiter, bis das erste N kommt, das das Kriterium nicht erfüllt, wobei diese dann aus dem Datensatz gefiltert werden.
+  filter(
+    cumall(
+      excess_var_q <= threshold
+    )
+  ) |>
+# das Kleinste N was übrig bleibt wird ausgewählt. Die Betrachtung von der anderen Seite ausgehend, also absteigend, garantiert, dass nachdem das Kriterium erfüllt wurde, kein N auftritt, was dieses nochmal nicht erfüllt.
+  summarise(
+    n_star_q = min(n),
+  ) |>
+  ungroup()
+```
+
+```{r}
+#| label: "simulation-inline"
+
+excess_median_all <- sim_summary |>
+  mutate(
+    excess = var_total_q / var_total_mean - 1
+  ) |>
+  group_by(
+    n,
+    quantile_level
+  ) |>
+  summarise(
+    excess_median = median(excess)
+  ) |>
+  ungroup()
+
+excess_50_90 <- excess_median_all$excess_median[
+  excess_median_all$n == 50 & excess_median_all$quantile_level == 0.90
+] * 100
+
+excess_250_90 <- excess_median_all$excess_median[
+  excess_median_all$n == 250 & excess_median_all$quantile_level == 0.90
+] * 100
+
+excess_50_99 <- excess_median_all$excess_median[
+  excess_median_all$n == 50 & excess_median_all$quantile_level == 0.99
+] * 100
+
+excess_250_99 <- excess_median_all$excess_median[
+  excess_median_all$n == 250 & excess_median_all$quantile_level == 0.99
+] * 100
+
+criterion_quantile_summary <- criterion_quantile |>
+  group_by(
+    quantile_level,
+    threshold
+  ) |>
+  summarise(
+    n_median_q = median(n_star_q),
+    n_windows_reached = n(),
+  ) |>
+  ungroup() |>
+# fehlende Kombinationen mit 0 auffüllen, also das diese in null Fenstern auftreten
+  complete(
+    quantile_level = confidence_levels,
+    threshold = excess_over_floor,
+    fill = list(
+      n_windows_reached = 0L
+    )
+  )
+
+n_star_q_50_20 <- ceiling(criterion_quantile_summary$n_median_q[
+  criterion_quantile_summary$quantile_level == 0.50 & criterion_quantile_summary$threshold == 0.20
+])
+
+n_star_q_90_20 <- ceiling(criterion_quantile_summary$n_median_q[
+  criterion_quantile_summary$quantile_level == 0.90 & criterion_quantile_summary$threshold == 0.20
+])
+
+n_star_q_95_20 <- ceiling(criterion_quantile_summary$n_median_q[
+  criterion_quantile_summary$quantile_level == 0.95 & criterion_quantile_summary$threshold == 0.20
+])
+
+n_windows_reached_90_05 <- criterion_quantile_summary$n_windows_reached[
+  criterion_quantile_summary$quantile_level == 0.90 & criterion_quantile_summary$threshold == 0.05
+]
+
+# die Fenster, bzw. die Anzahl welcher, welche eigentlich nicht vorkommen, welche aber mit complete() hinzugefügt wurden und 0 ausgeben
+n_windows_reached_95_05 <- criterion_quantile_summary$n_windows_reached[
+  criterion_quantile_summary$quantile_level == 0.95 & criterion_quantile_summary$threshold == 0.05
+]
+
+n_windows_reached_99_05 <- criterion_quantile_summary$n_windows_reached[
+  criterion_quantile_summary$quantile_level == 0.99 & criterion_quantile_summary$threshold == 0.05
+]
+
+# unterschiede des simulierten Wertes zur analytischen Lösung für verschiedene N
+median_rel_small <- convergence_check |>
+  filter(n <= 5) |>
+  summarise(
+    median(abs(rel_diff_total)) * 100
+  ) |>
+  pull()
+
+median_rel_big <- convergence_check |>
+  filter(n > 100) |>
+  summarise(
+    median(abs(rel_diff_total)) * 100
+  ) |>
+  pull()
+
+# anzeigen, wie stark sich die Konfidenzbreite unterscheidet, je größer die Grundgesamtheit ist
+excess_250_99_by_window <- sim_summary |>
+  filter(
+    n == max(n_stocks_vec),
+    quantile_level == 0.99
+  ) |>
+  mutate(
+    excess = var_total_q / var_total_mean - 1
+  ) |>
+  inner_join(
+    moments_results |>
+      select(
+        window_id,
+        M
+      ),
+    by = "window_id"
+  )
+
+excess_250_min <- min(excess_250_99_by_window$excess) * 100
+excess_250_max <- max(excess_250_99_by_window$excess) * 100
+
+M_at_excess_min <- excess_250_99_by_window$M[
+  which.min(excess_250_99_by_window$excess)
+]
+
+M_at_excess_max <- excess_250_99_by_window$M[
+  which.max(excess_250_99_by_window$excess)
+]
+```
+
+Nachdem die in @sec-simulation-design beschriebene Monte\nobreakdash-Carlo\nobreakdash-Simulation pro Fenster und Anzahl an Titeln im Portfolio mit jeweils \num{10000} Ziehungen durchgeführt worden ist, kann die Verteilung des in @eq-total-risk beschriebenen Gesamtrisikos bestimmt werden, während die analytische Lösung nur Erwartungswerte liefert.
+
+Wenn die Ergebnisse der analytischen Lösung aus @sec-risk-reduction-curve mit den Simulationswerten für jede Portfoliogröße aus allen Fenstern abgeglichen werden, ergibt sich eine mediane relative Abweichung von `r fct_pct(convergence_summary$median_rel_diff * 100, 3)`. Bei `r fct_pct(convergence_summary$share_within_2se * 100, 1)` der Stellen, an denen die analytische Lösung mit der Simulation verglichen wird, liegt die Abweichung innerhalb von zwei Standardfehlern des Simulationsmittelwerts, sodass diese als Simulationsrauschen erklärbar ist.
+
+In @fig-simulation-distribution ist die Abweichung der Quantile vom Erwartungswert dargestellt. Dabei wird der Median der Quantile der `r moments_variation$n_windows` Fenster gebildet, welche einzeln innerhalb der Fenster über `r fct_num(n_portfolios, 0)` Ziehungen berechnet werden. Das \qtystr{90}{\percent}\nobreakdash-Quantil liegt beispielsweise `r fct_pct(excess_50_90, 0)` über dem Erwartungswert für 50 Titel und `r fct_pct(excess_250_90, 0)` darüber für 250 Titel. Für das \qtystr{99}{\percent}\nobreakdash-Quantil ergeben sich relative Abstände von `r fct_pct(excess_50_99, 0)` für 50 Titel und `r fct_pct(excess_250_99, 0)` für 250 Titel. Die Quantilbänder um den Erwartungswert werden somit enger, erreichen den Erwartungswert jedoch nicht, da 250 Titel als Grenze im Portfolio gesetzt sind. Da aber teilweise deutlich mehr als 250 Titel in der Grundgesamtheit enthalten sind, ist die Annäherung nicht komplett möglich. Die vollständige Annäherung kann somit erst bei $N = M$ erreicht werden.
+
+Die benötigte Anzahl an Titeln, um unter einen bestimmten Risikoaufschlag über dem Sockel zu fallen mit möglichst wenig Titeln, unterscheidet sich fundamental vom analytischen Erwartungswertansatz. Dies ist vor allem an den Rändern der Verteilung der Fall. Damit ein Anleger mit einer Wahrscheinlichkeit von \qty{50}{\percent} den \qtystr{20}{\percent}\nobreakdash-Schwellenwert nicht überschreitet, muss er im Median über die Fenster `r fct_num(n_star_q_50_20, 0)` Titel halten. Für das \qtystr{90}{\percent}\nobreakdash-Quantil des \qtystr{20}{\percent}\nobreakdash-Schwellenwerts sind es `r n_star_q_90_20` Titel und `r n_star_q_95_20` Titel für das \qtystr{95}{\percent}\nobreakdash-Quantil. Bei strengeren Schwellenwerten reicht das simulierte Raster mit bis zu 250 Titeln nicht mehr aus, während dies für den Erwartungswert der analytischen Lösung genügt. Für beispielsweise einen Schwellenwert von \qty{5}{\percent} im \qtystr{90}{\percent}\nobreakdash-Quantil kann nur bei `r n_windows_reached_90_05` von `r moments_variation$n_windows` Fenstern dieser Wert mit 250 oder weniger Titeln unterboten werden. Dies wirft erneut die Frage der Machbarkeit für einen Privatanleger auf. Die maximale Größe eines Portfolios von 250 orientiert sich an der kleinsten Grundgesamtheit aller `r moments_variation$n_windows` Fenster mit `r moments_variation$M_min` Titeln. Der Vergleichbarkeit halber wird eine maximale Portfoliogröße festgesetzt, die mit jeder Grundgesamtheit realisierbar ist.
+
+```{r}
+#| label: "fig-simulation-distribution"
+#| fig-cap: "Relativer Abstand der Quantile zum Erwartungswert nach Portfoliogröße (Median über alle Fenster)."
+#| fig-scap: "Quantilabstand zum Erwartungswert"
+#| fig-pos: "tbp"
+
+# relativer abstand der quantile zum erwartungswert, median über alle Fenster
+sim_summary |>
+  filter(
+    quantile_level %in% c(
+      0.90,
+      0.95,
+      0.99
+    )
+  ) |>
+  mutate(
+    excess = var_total_q / var_total_mean - 1
+  ) |>
+  group_by(
+    n,
+    quantile_level
+  ) |>
+  summarise(
+    excess_median = median(excess),
+  ) |>
+  ungroup() |>
+  mutate(
+    key_figure = factor(
+      sprintf(
+        "%.0f %%-Quantil",
+        quantile_level * 100
+      ),
+      levels = c(
+        "90 %-Quantil",
+        "95 %-Quantil",
+        "99 %-Quantil"
+      )
+    )
+  ) |>
+  ggplot(
+    aes(
+      x = n,
+      y = excess_median,
+      linetype = key_figure
+    )
+  ) +
+  geom_hline(
+    yintercept = 0,
+    colour = "grey55",
+    linewidth = 0.3
+  ) +
+  geom_line(
+    colour = "steelblue",
+    linewidth = 0.5
+  ) +
+  coord_cartesian(
+    ylim = c(
+      0,
+      0.6
+    )
+  ) +
+  scale_x_continuous(
+    breaks = seq(
+      0,
+      250,
+      by = 50
+    ),
+    expand = expansion(
+      mult = c(
+        0.01,
+        0.02
+      )
+    )
+  ) +
+  scale_y_continuous(
+    labels = scales::label_percent(
+      decimal.mark = ",",
+      suffix = " %"
+    )
+  ) +
+  labs(
+    x = "Anzahl der Titel im Portfolio",
+    y = "Abstand zum Erwartungswert",
+    linetype = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    text = element_text(family = "NewCM10")
+  )
+```
+
+## Interpretation der Ergebnisse {#sec-results-interpretation}
+
+```{r}
+#| label: "interpretation-inline"
+
+window_cov_max <- moments_results$window_id[
+  which.max(moments_results$cov_ratio)
+]
+
+cov_ratio_min <- min(moments_results$cov_ratio)
+cov_ratio_max <- max(moments_results$cov_ratio)
+
+n_star_cov_max_20 <- criterion_results$n_star[
+  criterion_results$window_id == window_cov_max & criterion_results$threshold == 0.20
+]
+
+criterion_20 <- criterion_results[criterion_results$threshold == 0.20, ]
+
+window_nstar_max <- criterion_20$window_id[which.max(criterion_20$n_star)]
+window_nstar_min <- criterion_20$window_id[which.min(criterion_20$n_star)]
+
+year_nstar_max <- format(
+  window_definition$start_month[window_definition$window_id == window_nstar_max],
+  "%Y"
+)
+
+year_nstar_min <- format(
+  window_definition$start_month[window_definition$window_id == window_nstar_min],
+  "%Y"
+)
+
+# Siehe Elton Gruber 1977 S. 424 Table 5 Mean Covariance (7.058) / Mean Variance (46.619)
+cov_ratio_eg <- 7.058 / 46.619
+
+criterion_rho_relation <- criterion_results |>
+  left_join(
+    moments_results,
+    by = "window_id"
+  ) |>
+  group_by(threshold) |>
+  summarise(
+    cor_rho_nstar = cor(
+      rho_bar,
+      n_star
+    )
+  ) |>
+  ungroup()
+
+rho_nstar_min <- min(criterion_rho_relation$cor_rho_nstar)
+rho_nstar_max <- max(criterion_rho_relation$cor_rho_nstar)
+
+# Zusammenhang zwischen durchschnittlichen Paarkorrelation und Kovarianzverhältnis
+cor_rho_cov_ratio <- cor(
+  moments_results$rho_bar,
+  moments_results$cov_ratio
+)
+```
+
+Die Titelanzahlen schwanken zwischen den Fenstern und sind abhängig von dem Korrelationsniveau des jeweiligen Fensters. Für alle drei Schwellenwerte liegt die Korrelation zwischen $\overline{\rho}$ und der Titelanzahl, die erforderlich ist, stabil zwischen `r fct_num(rho_nstar_min, 2)` und `r fct_num(rho_nstar_max, 2)`. Das Portfoliorisiko wird jedoch durch das Kovarianzverhältnis bestimmt, bei dem stark schwankende Titel mehr Einfluss haben. Beide Kennzahlen bewegen sich weitestgehend simultan mit einer Korrelation von `r fct_num(cor_rho_cov_ratio, 2)`.
+
+Es ist naheliegend zu meinen, dass eine hohe Korrelation von Vorteil sei, da der höhere Sockel mit weniger Titeln den Schwellenwert erreichen lasse. Das Niveau des absoluten Risikos liegt bei korrelationsarmen Fenstern jedoch niedriger, wodurch ein geringeres Restrisiko mit mehr Titeln realisiert werden kann.
+
+Die meisten Titel werden für das Fenster gefordert, welches in `r year_nstar_max` beginnt, wobei die wenigsten für jenes verlangt werden, welches in `r year_nstar_min` startet. Die Fenster mit den niedrigsten verlangten Titelanzahlen sind solche mit der höchsten Paarkorrelation. Alexeev und Tapon zeigen, dass eine in Krisen steigende Korrelation die im Durchschnitt benötigte Titelanzahl senke. Weiter führen sie an, dass die Streuung in Crashphasen steige und die erforderliche Titelanzahl für das \qtystr{90}{\percent}\nobreakdash-Konfidenzniveau in diesen Zeiten zunehme. Dennoch solle man Portfolioempfehlungen laut ihnen an Normalphasen ausrichten [Vgl. @alexeev_equity_2013, 23 f.]. Dies deckt sich mit den eigenen Berechnungen, dass die erforderliche Titelanzahl im Erwartungswert bei hohen Korrelationen sinkt (siehe @sec-risk-reduction-curve).
+
+Der in @sec-risk-reduction-curve erkannte Unterschied zwischen den Titelanzahlen bei Elton und Gruber für \qtystr{20}{\percent}\nobreakdash-, \qtystr{10}{\percent}\nobreakdash- und \qtystr{5}{\percent}\nobreakdash-Schwellenwerte und den hier berechneten Medianen ist durch das Kovarianzverhältnis erklärbar. Deren Kovarianzverhältnis liegt bei `r fct_num(cov_ratio_eg, 3)`, während das hier berechnete in einer Spanne zwischen `r fct_num(cov_ratio_min, 3)` und `r fct_num(cov_ratio_max, 3)` liegt und die durchschnittliche Einzelvarianz das `r fct_num(1 / cov_ratio_max, 0)`\nobreakdash- bis `r fct_num(1 / cov_ratio_min, 0)`\nobreakdash-Fache der durchschnittlichen Kovarianz beträgt. Das Fenster mit dem größten Kovarianzverhältnis verlangt mit dem \qtystr{20}{\percent}\nobreakdash-Kriterium `r n_star_cov_max_20` Titel und entspricht damit genau dem Wert von Elton und Gruber für das gleiche Kriterium. Wenn das Kovarianzverhältnis ähnlich ist, ergeben sich demnach annähernde Titelanzahlen. Die kleineren Werte des Kovarianzverhältnisses sind dabei nicht durchgehend ein Merkmal des deutschen Marktes, wie beispielsweise die Berechnungen von Hellevik und Herrmann belegen, welche Werte zwischen \num{0.088} und \num{0.190} für Zeiträume vor 2000 berechnen (siehe @sec-german-findings). Eine Erklärung dafür können einige wenige hochvolatile Titel im CDAX geben, welche, wie in Anhang A.3.2 gezeigt, die durchschnittliche Einzelvarianz erhöhen und damit den Nenner des Kovarianzverhältnisses vergrößern. Die Grundgesamtheit, bei der der deutsche Markt durch den CDAX abgebildet wird, ist außerdem bedeutend kleiner als jene des US\nobreakdash-Marktes. Durch diese Begrenzung von $M$ wird der Sockel $\sigma^2_I$, welcher sich aus @eq-floor berechnet, bis zu `r fct_pct(gap_rel_max, 1)` über die durchschnittliche Kovarianz angehoben (siehe Spalte $\sigma^2_I / \overline{\text{cov}(i,j)} - 1$ in @tbl-window-parameters). Demnach müsste mit einem kleinen $M$ das Diversifizierungskriterium schneller erfüllbar sein. Dennoch werden mehr Titel benötigt, was den Einfluss des Kovarianzverhältnisses unterstreicht. Mit geringer Korrelation der Titel untereinander wird der Sockel nach unten verschoben, wodurch mehr Titel nötig sind, um den Aufschlag relativ zum Sockel zu unterschreiten. Studien, welche ein anderes Entscheidungskriterium verwenden, wie beispielsweise den Anteil des abgebauten Risikos (siehe @sec-change-of-findings), verlangen weniger Titel, da ein Risikoabbau um \qty{90}{\percent} relativ zum durchschnittlichen Einzeltitelrisiko gemessen wird und nicht relativ zum Sockel. So entspricht ein Abbau des Risikos um einen Prozentsatz einem deutlich höheren Aufschlag über dem Sockel.
+
+Neben dem Erwartungswert ist auch die in @sec-distribution-perspective berechnete Streuung um diesen maßgeblich. Folglich ist eine Auswahl der Titelanzahl, die nur auf dem Erwartungswert basiert, nicht empfehlenswert, denn das individuelle Risiko eines naiven Anlegers wird nicht beachtet und die eigentlich nötige Titelanzahl unterschätzt. Für strenge Kriterien und hohe Quantile, was @sec-distribution-perspective zeigt, reicht ein Raster von 250 Titeln meist nicht mehr aus.
+
+Somit kann keine erforderliche Anzahl an Titeln abgeleitet werden, da diese, wie gezeigt, vom Marktumfeld und dem zugrundeliegenden Quantil abhängt. Unabhängig davon sind die zu haltenden Titelanzahlen, um eine Sicherheit zu garantieren, für einen Privatanleger nur bedingt umsetzbar. Mit teilweise mehreren hundert nötigen Titeln entstehen bei Einzeltiteln Transaktions- sowie Verwaltungskosten, die den Nutzen der Risikoreduktion relativieren können [Vgl. @statman_how_1987, 354, 358]. Dorn und Huberman beschreiben für den deutschen Markt bei einer Befragung von Kunden eines Onlinebrokers zwischen 1995 und 2000, dass die Konzentration ihrer Depots einer Gleichgewichtung aus gut drei Einzeltiteln entspreche und dabei auch Fondsanteile berücksichtigt worden seien [Vgl. @dorn_talk_2005, 465 f.]. Die Befragung ist nicht repräsentativ für alle Anleger, liefert aber einen Anhaltspunkt. Portfolios von Privatanlegern würden laut Goetzmann und Kumar im Durchschnitt, gemessen an Risiko und Rendite, schlechter als zufällige Portfolios abschneiden [Vgl. @goetzmann_equity_2008, 442]. Wie in @sec-definition besprochen, entspricht der naive Fall für einen informierten Anleger dem oberen Limit des Risikos. Für einen realen Anleger stellen die hier simulierten Portfolios eher ein unteres Limit des Risikos dar. Die Titelanzahlen, welche ermittelt wurden, könnten dementsprechend zu niedrig sein.
+
+Stehle und Schmidt benennen die passiven Kosten für breite, vordiversifizierte Fonds mit mindestens \qty{0.5}{\percent} pro Jahr, wobei sie sich bei den meisten Publikumsfonds auf über \qty{1}{\percent} pro Jahr beliefen [Vgl. @stehle_returns_2015, 431]. Ein Indexfonds kann in dem Zusammenhang eine Alternative zu der naiven Diversifizierung darstellen.
+
+# Sensitivitätsanalyse und Grenzen {#sec-robustness-borders}
+
+## Sensitivitätsanalyse {#sec-sens-analysis}
+
+```{r}
+#| label: "cleaning-variants-function"
+
+# andere Grenze zum wählen als die standard 300%
+fct_clean_returns <- function(threshold_value) {
+  returns_dedup |>
+    mutate(
+      return = pmin(
+        return,
+        threshold_value
+      )
+    ) |>
+    filter(
+      return >= -1.0
+    )
+}
+
+# Winsorisierung also Kappung an einem Quantil anstatt einer Festen Grenze
+fct_winsorize_returns <- function(percentile) {
+  limit <- quantile(
+    returns_dedup$return,
+    percentile
+  )
+
+  returns_dedup |>
+    mutate(
+      return = pmin(
+        return,
+        limit
+      )
+    ) |>
+    filter(
+      return >= -1.0
+    )
+}
+
+# die Werte löschen anstatt sie zu kappen, wie es Ince und Porter auch getan haben. Welche Werte davon betroffen sind, ist bereits bekannt und kann über ince_porter_months gefunden werden
+fct_delete_ince_porter_months <- function() {
+  returns_dedup |>
+    anti_join(
+      ince_porter_months,
+      by = c(
+        "isin",
+        "month"
+      )
+    ) |>
+    filter(
+      return >= -1.0
+    )
+}
+```
+
+```{r}
+#| label: "sensitivity-analysis-other-capping"
+#| cache: true
+
+# analyse je bereinigungsvariante, ceteris paribus
+sensitivity_runs <- list(
+  fct_window_analysis(
+    returns_cleaned,
+    "Basis (300 %)"
+  ),
+  fct_window_analysis(
+    fct_clean_returns(2),
+    "Kappung 200 %"
+  ),
+  fct_window_analysis(
+    fct_clean_returns(Inf),
+    "ohne Kappung"
+  ),
+  fct_window_analysis(
+    fct_winsorize_returns(0.99),
+    "Winsorisierung 99 %"
+  ),
+  fct_window_analysis(
+    fct_delete_ince_porter_months(),
+    "Löschung Reversals"
+  ),
+  fct_window_analysis(
+    filter(
+      returns_cleaned,
+      !is_preferred
+    ),
+    "ohne Vorzugsaktien"
+  ),
+  fct_window_analysis(
+    returns_cleaned,
+    "ohne Mitgliedschaftsfilter",
+    use_members = FALSE
+  )
+)
+
+moments_sens_list <- vector(
+    "list",
+    length(sensitivity_runs)
+)
+criterion_sens_list <- vector(
+    "list",
+    length(sensitivity_runs)
+)
+windows_sens_list <- vector(
+    "list",
+    length(sensitivity_runs)
+)
+
+for (k in seq_along(sensitivity_runs)) {
+
+  moments_sens_list[[k]] <- sensitivity_runs[[k]]$moments
+  criterion_sens_list[[k]] <- sensitivity_runs[[k]]$criterion
+
+  windows_sens_list[[k]] <- tibble(
+    variant = sensitivity_runs[[k]]$variant,
+    n_windows = sensitivity_runs[[k]]$n_windows
+  )
+}
+
+variant_levels <- c(
+  "Basis (300 %)",
+  "Kappung 200 %",
+  "Winsorisierung 99 %",
+  "ohne Kappung",
+  "Löschung Reversals",
+  "ohne Vorzugsaktien",
+  "ohne Mitgliedschaftsfilter"
+)
+
+criterion_sens_summary <- bind_rows(criterion_sens_list) |>
+  group_by(
+    variant,
+    threshold
+  ) |>
+  summarise(
+    n_star_median = median(n_star),
+    n_reached = n()
+  ) |>
+  ungroup()
+
+sensitivity_summary <- bind_rows(moments_sens_list) |>
+  group_by(variant) |>
+  summarise(
+    M_median = median(M),
+    var_bar_median = median(var_bar),
+    cov_ratio_median = median(cov_ratio)
+  ) |>
+  ungroup() |>
+  left_join(
+    criterion_sens_summary |>
+      pivot_wider(
+        names_from = threshold,
+        values_from = c(
+          n_star_median,
+          n_reached
+        )
+      ),
+    by = "variant"
+  ) |>
+  left_join(
+    bind_rows(windows_sens_list),
+    by = "variant"
+  ) |>
+  mutate(
+    variant = factor(
+      variant,
+      levels = variant_levels
+    )
+  ) |>
+  arrange(variant)
+```
+
+```{r}
+#| label: "sensitivity-inline"
+
+var_bar_basis <- sensitivity_summary$var_bar_median[
+  sensitivity_summary$variant == "Basis (300 %)"
+]
+
+var_bar_capping_200 <- sensitivity_summary$var_bar_median[
+  sensitivity_summary$variant == "Kappung 200 %"
+]
+
+var_bar_no_capping <- sensitivity_summary$var_bar_median[
+  sensitivity_summary$variant == "ohne Kappung"
+]
+
+var_bar_deletion <- sensitivity_summary$var_bar_median[
+  sensitivity_summary$variant == "Löschung Reversals"
+]
+
+var_bar_factor_no_capping <- var_bar_no_capping / var_bar_basis
+
+cov_ratio_capping_200 <- sensitivity_summary$cov_ratio_median[
+  sensitivity_summary$variant == "Kappung 200 %"
+]
+
+cov_ratio_no_capping <- sensitivity_summary$cov_ratio_median[
+  sensitivity_summary$variant == "ohne Kappung"
+]
+
+n_star_20_basis <- ceiling(
+  sensitivity_summary$n_star_median_0.2[
+    sensitivity_summary$variant == "Basis (300 %)"
+  ]
+)
+
+n_star_20_capping_200 <- ceiling(
+  sensitivity_summary$n_star_median_0.2[
+    sensitivity_summary$variant == "Kappung 200 %"
+  ]
+)
+
+n_star_20_winsorizing <- ceiling(
+  sensitivity_summary$n_star_median_0.2[
+    sensitivity_summary$variant == "Winsorisierung 99 %"
+  ]
+)
+
+n_star_20_no_capping <- ceiling(
+  sensitivity_summary$n_star_median_0.2[
+    sensitivity_summary$variant == "ohne Kappung"
+  ]
+)
+
+n_reached_05_no_capping <- sensitivity_summary$n_reached_0.05[
+  sensitivity_summary$variant == "ohne Kappung"
+]
+
+M_basis <- sensitivity_summary$M_median[
+  sensitivity_summary$variant == "Basis (300 %)"
+]
+
+M_no_member_filter <- sensitivity_summary$M_median[
+  sensitivity_summary$variant == "ohne Mitgliedschaftsfilter"
+]
+
+n_windows_no_preferred <- sensitivity_summary$n_windows[
+  sensitivity_summary$variant == "ohne Vorzugsaktien"
+]
+
+# Anzahl der Vorzugsaktien pro Fenster berechnen, um den Rückgang dieser zu belegen
+preferred_isins <- returns_dedup |>
+  filter(is_preferred) |>
+  distinct(isin) |>
+  pull(isin)
+
+preferred_count_list <- vector(
+  "list",
+  length(usable_windows)
+)
+
+for (k in seq_along(usable_windows)) {
+
+  w <- usable_windows[k]
+
+  preferred_count_list[[k]] <- tibble(
+    window_id = w,
+    n_preferred = sum(
+        colnames(matrix_list[[as.character(w)]]) %in% preferred_isins
+      )
+    )
+}
+
+preferred_count <- bind_rows(preferred_count_list)
+
+n_preferred_first <- first(preferred_count$n_preferred)
+n_preferred_last <- last(preferred_count$n_preferred)
+```
+
+Die Ergebnisse, welche die Berechnungen geliefert haben, sind, wie vorher geklärt, stark von den gewählten Konventionen und Entscheidungen abhängig. Hierzu zählen die gewählte Kappungsgrenze, die angewandte Point\nobreakdash-in\nobreakdash-Time\nobreakdash-Logik und die Einbeziehung von Vorzugsaktien in die Grundgesamtheit, aus der ein naiver Anleger wählen kann. In diesem Abschnitt wird untersucht, inwiefern sich die Parameter und die erforderlichen Titelanzahlen ändern, wenn unter der Ceteris\nobreakdash-paribus\nobreakdash-Annahme jeweils ein bestimmter Parameter verändert wird.
+
+Da die durchschnittliche Einzelvarianz im Nenner des Kovarianzverhältnisses steht, hat die Kappungsgrenze direkte Auswirkungen auf dieses. Abhängig davon, wie streng gekappt wird, verschiebt sich die Höhe des Kovarianzverhältnisses nach oben, wodurch weniger Titel nötig werden. Wie in @sec-data-quality gezeigt, liegt das \qtystr{99}{\percent}\nobreakdash-Quantil bei `r fct_pct(round(q99_before, 0), 0)`. Dieser Wert liegt deutlich unter der Kappungsgrenze der Basisrechnung von \qty{300}{\percent}. Es kann davon ausgegangen werden, dass die einseitige Winsorisierung, welche genau an dieser Grenze ansetzt und von der Verteilung der Renditen abhängig ist, einen stärkeren Einfluss auf die erforderliche Titelanzahl hat, als eine einfache starre Absenkung des Kappungskriteriums auf \qty{200}{\percent}. Diesem Muster folgend, sollte die erforderliche Titelanzahl abnehmen, je strenger die Kappung vorgenommen wird, sowie ansteigen im Vergleich zum Basisfall, wenn keine Werte gekappt werden.
+
+```{r}
+#| label: "tbl-sensitivity-summary"
+#| tbl-cap: "Vergleich der Bereinigungsvarianten."
+#| tbl-pos: "tbp"
+
+# ergebnisse zusammenfass und formatieren
+sensitivity_summary |>
+  transmute(
+    "Bereinigungsvariante" = str_replace_all(
+      as.character(variant),
+      "%",
+      "\\\\%"
+    ),
+    "$M$" = fct_num(M_median, 1),
+    "$\\overline{\\sigma^2}$" = fct_num(var_bar_median, 4),
+    "$\\frac{\\overline{\\text{cov}}}{\\overline{\\sigma^2}}$" = fct_num(cov_ratio_median, 4),
+    "$N^*_{20\\,\\%}$" = paste0(
+      fct_num(ceiling(n_star_median_0.2)),
+      " (",
+      n_reached_0.2,
+      ")"
+    ),
+    "$N^*_{10\\,\\%}$" = paste0(
+      fct_num(ceiling(n_star_median_0.1)),
+      " (",
+      n_reached_0.1,
+      ")"
+    ),
+    "$N^*_{5\\,\\%}$" = paste0(
+      fct_num(ceiling(n_star_median_0.05)),
+      " (",
+      n_reached_0.05,
+      ")"
+    ),
+    "Fenster" = n_windows
+  ) |>
+  knitr::kable(
+    format = "latex",
+    booktabs = TRUE,
+    escape = FALSE,
+    align = c(
+      "l", "r", "r", "r", "r", "r", "r", "r"
+    )
+  ) |>
+  kable_styling(
+    latex_options = "scale_down"
+  ) |>
+  footnote(
+    general = "Alle Tabellenwerte in Medianen über die Zeit angegeben. In Klammern dabei die Anzahl der Fenster, in denen das Kriterium innerhalb von 250 Titeln erreicht wird.",
+    general_title = "Anmerkung:",
+    footnote_as_chunk = TRUE,
+    threeparttable = TRUE
+  )
+```
+
+@tbl-sensitivity-summary zeigt, dass sich die Erwartungen bestätigen. Sobald die Kappungsgrenze auf \qty{200}{\percent} herabgesetzt wird, verringert sich die durchschnittliche Einzelvarianz von `r fct_num(var_bar_basis, 4)` auf `r fct_num(var_bar_capping_200, 4)`, wodurch das Kovarianzverhältnis auf `r fct_num(cov_ratio_capping_200, 4)` steigt. Wenn die Kappung bei der Winsorisierung an der Quantilgrenze angewandt wird und die Renditen oberhalb von `r fct_pct(round(q99_before, 0), 0)` gekappt und damit auch laut @sec-data-quality plausible Beobachtungen beschnitten werden, sinkt die erforderliche Titelanzahl beim \qtystr{20}{\percent}\nobreakdash-Kriterium von `r n_star_20_basis` auf `r fct_num(n_star_20_winsorizing, 0)` Für die \qtystr{200}{\percent}\nobreakdash-Kappung sind es `r n_star_20_capping_200`. Wenn keine Kappung der Renditen vorgenommen wird, steigt die durchschnittliche Einzelvarianz auf das `r fct_num(var_bar_factor_no_capping, 1)`\nobreakdash-Fache des Basiswerts und das Kovarianzverhältnis fällt aufgrund des größeren Nenners auf `r fct_num(cov_ratio_no_capping, 4)`. Das geringe Kovarianzverhältnis erhöht für das \qtystr{5}{\percent}\nobreakdash-Kriterium die erforderliche Titelanzahl so weit, dass nur `r n_reached_05_no_capping` von `r moments_variation$n_windows` Fenstern diesen Schwellenwert innerhalb des Rasters von 250 erreichen.^[Die erforderliche Titelanzahl liegt unter jener des \qtystr{10}{\percent}\nobreakdash-Kriteriums, was darauf beruht, dass der Median für das \qtystr{5}{\percent}\nobreakdash-Kriterium nur aus einer kleinen Teilmenge von Fenstern mit einem hohen Kovarianzverhältnis gebildet wird, die dieses Kriterium überhaupt erfüllen. Die Mediane werden also aus unterschiedlich vielen Fenstern gebildet.]
+
+Wenn die Reversal\nobreakdash-Beobachtungen nach @eq-ince-porter gelöscht werden, anstatt diese zu kappen, und alle restlichen Beobachtungen über \qty{300}{\percent} unberührt bleiben, wird die durchschnittliche Einzelvarianz auf `r fct_num(var_bar_deletion, 4)` angehoben. Folglich gehen von den `r observations_above_thresh_n` Beobachtungen `r n_non_reversal` über dem \qtystr{300}{\percent}\nobreakdash-Kriterium voll in die durchschnittliche Einzelvarianz ein. Sobald alle verfügbaren Renditen beachtet werden, unabhängig davon, ob der Titel zu dem Zeitpunkt im CDAX gelistet war, steigt die Grundgesamtheit der Fenster im Median um `r fct_num(M_no_member_filter - M_basis, 0)` Titel. Das Kovarianzverhältnis bleibt in dem Sinne fast unverändert, wobei jedoch beachtet werden muss, dass nur jene Renditedaten im Datensatz verfügbar sind, welche jemals über den gesamten Beobachtungszeitraum mindestens einmal im CDAX vertreten waren. Durch mehr Titel in der Grundgesamtheit $M$ sinkt der Sockel ab und lässt die erforderliche Titelanzahl ansteigen. Die Point\nobreakdash-in\nobreakdash-Time\nobreakdash-Logik ist methodisch geboten, wodurch der Look\nobreakdash-ahead\nobreakdash-Bias verringert werden kann. Die Ergebnisse werden jedoch nicht stark beeinflusst.
+
+Aufgrund eventueller Doppelzählungen durch Vorzugs- und Stammaktien desselben Emittenten kann ein Ausschluss dieser methodisch gerechtfertigt sein. Der Rückgang von `r n_preferred_first` Vorzugsaktien auf `r n_preferred_last` Titel zeigt, warum die Filterung die Ergebnisse kaum beeinflusst. In `r moments_variation$n_windows - n_windows_no_preferred` der Fenster gibt es eine Grundgesamtheit, welche kleiner ist als die Mindestgröße von `r min_universe_size` verlangten Titeln. Aus dem Grund beruhen die Mediane dieser Variante nur auf `r n_windows_no_preferred` Fenstern.
+
+Die Ergebnisse entsprechen den Erwartungen bezogen auf die Behandlung von extremen Renditen. Bei anderen Designentscheidungen wie dem Ausschluss von Vorzugsaktien oder dem Mitgliedschaftsfilter sind die Veränderungen hingegen eher marginal.
+
+```{r}
+#| label: "survivorship-comparison-calc"
+
+# Schwellenwerte zum Testen, die erreicht werden müssen
+# map_dfr() prüft alle Schwellenwerte nacheinander durch mit der Funktion
+survivorship_comparison <- map_dfr(
+  c(
+    60,
+    48,
+    36
+  ),
+  fct_survivorship_analysis
+)
+```
+
+Die Mindesthistorie der Renditedaten entscheidet über die Größe der Grundgesamtheit. Der größte Teil der Ausschlüsse mit `r fct_pct(survivorship_summary$pct_delisted, 1)` fällt dabei auf Delistings innerhalb eines Fensters. Außerdem kommen `r fct_pct(survivorship_summary$pct_gap, 1)` von echten Datenlücken innerhalb des Fensters (siehe Anhang A.3.4).
+
+## Grenzen {#sec-limitations}
+
+```{r}
+#| label: "extreme-titles"
+
+extreme_list <- vector(
+  "list",
+  length(usable_windows)
+)
+
+for(k in seq_along(usable_windows)) {
+# k als Iteration, w als ggf. abweichende ID
+  w <- usable_windows[k]
+  v <- apply(
+# Varianz ausrechnen jeder Spalte der Renditematrix (also pro Titel) des Fensters mit ID k, das dann in einem Vektor speichern
+    matrix_list[[as.character(w)]],
+    2,
+    var
+  )
+
+  extreme_list[[k]] <- tibble(
+    window_id = w,
+    isin = names(v),
+    var_i = v,
+# Mittelwert wird selbst durch hohe Werte beeinflusst (sehr stark wie man vorher sehen konnte) und Median ist robust. Mittelwert würde durch einen zu hohen Wert einen anderen hohen Wert und damit dessen Verhältnis unterschätzen.
+    ratio_median = v / median(v)
+  )
+}
+
+extreme_variances <- bind_rows(extreme_list)
+
+extreme_variances <- extreme_variances |>
+  left_join(
+# ausgeschriebenen Namen der Titel erhalten
+    returns_dedup |>
+      distinct(
+        isin,
+        name
+      ) |>
+      group_by(isin) |>
+# mehrfache zeilen pro Titel verhindern (da Unternehmen Namen ändern kann (isin nicht))
+      slice_head(n = 1) |>
+      ungroup(),
+    by = "isin"
+  ) |>
+  left_join(
+# alle Monatsbeobachtungen von Titeln behalten, welche bei dem Ursprungsfilter gekappt wurden
+    universes |>
+      semi_join(
+        above_thresh_return,
+        by = c(
+          "isin",
+          "month"
+        )
+      ) |>
+# Anzahl der gekappten Werte pro ISIN und Fenster zählen
+      count(
+        window_id,
+        isin,
+        name = "n_capped_window"
+      ),
+# die Anzahl der gekappten Werte wird pro Fenster ausgegeben pro Titel. Wenn demnach ein Titel in einem Fünfjahresfenster 3 Kappungen hatte, bekommt dieses den Wert 3. Unabhängig davon, wie oft es ausserhalb des betrachteten Fensters gekappt wurde. Titel, welche nicht gekappt wurden in der Zeit, bekommen NA zugewiesen.
+    by = c(
+      "isin",
+      "window_id"
+    )
+  ) |>
+  arrange(
+    desc(ratio_median)
+  )
+
+capping_relation_summary <- extreme_variances |>
+  mutate(
+    n_capped_window = replace_na(
+      n_capped_window,
+      0
+    )
+  ) |>
+  summarise(
+    ratio_none = median(ratio_median[n_capped_window == 0]),
+    ratio_one = median(ratio_median[n_capped_window == 1]),
+    ratio_two = median(ratio_median[n_capped_window == 2]),
+    n_with_capping = sum(n_capped_window > 0),
+    n_overall = n(),
+# Anteil an gekappten Werten
+    share_capped = n_with_capping / n_overall * 100
+  )
+
+# vorher wurde nach höchstem Varianzverhältnis sortiert mit höchstem Verhältnis ganz oben stehend
+w_example <- extreme_variances$window_id[1]
+R_example <- matrix_list[[as.character(w_example)]]
+
+# spaltenweise Ausrechnung der Varianz pro Titel in der Renditematrix des Fensters, was das höchste Varianzverhältnis ausgewiesen hatte
+v_example <- apply(
+  R_example,
+  2,
+  var
+)
+
+v_sorted_example <- sort(
+  v_example,
+  decreasing = TRUE
+)
+
+top3_variances_example <- names(v_sorted_example) [1:3]
+
+share_top3_variances_example <- sum(v_sorted_example[1:3]) / sum(v_example) * 100
+
+# für Vergleich des Kovarianzverhältnis ohne die drei größten Varianzen in dem Fenster
+
+# filtert nach den drei ISINs, die die größte Varianz aufweisen, durch das ! aber negiert, somit alle Spalten behalten, die nicht diese drei Spalten sind
+keep_columns <- !(colnames(R_example) %in% top3_variances_example)
+
+# Renditematrix des Fensters ohen die drei Spalten
+R_example_reduced <- R_example[, keep_columns, drop = FALSE]
+
+cov_ratio_basis <- fct_window_parameters(R_example)$cov_ratio
+
+cov_ratio_reduced <- fct_window_parameters(R_example_reduced)$cov_ratio
+
+cov_ratio_change <- (cov_ratio_reduced / cov_ratio_basis - 1) * 100
+
+capped_top3_example <- extreme_variances |>
+  filter(
+    window_id == w_example,
+    isin %in% top3_variances_example
+  ) |>
+  mutate(
+    n_capped_window = replace_na(
+      n_capped_window,
+      0
+    )
+  ) |>
+  pull(n_capped_window)
+
+
+# berechnet die Mindesttitelanzahl mit und ohne die drei Extremtitel, um die Schwellenwerte zu unterschreiten
+curve_basis_example <- fct_analytical_solution_curve(
+  R_example,
+  n_stocks_vec
+)
+
+curve_reduced_example <- fct_analytical_solution_curve(
+  R_example_reduced,
+  n_stocks_vec
+)
+
+n_star_example <- c(
+  basis_20 = min(curve_basis_example$n[curve_basis_example$excess_var <= 0.20]),
+  reduced_20 = min(curve_reduced_example$n[curve_reduced_example$excess_var <= 0.20]),
+  basis_05 = min(curve_basis_example$n[curve_basis_example$excess_var <= 0.05]),
+  reduced_05 = min(curve_reduced_example$n[curve_reduced_example$excess_var <= 0.05])
+)
+
+year_example <- format(
+  window_definition$start_month[window_definition$window_id == w_example],
+  "%Y"
+)
+```
+
+Die Kappung, welche in @sec-data-quality eingeführt wurde, hat extreme Beobachtungen in ihrem Einfluss begrenzt, jedoch nicht komplett beseitigt. Die Varianz der Titel, die nicht gekappt werden, entspricht im Median dem `r fct_num(capping_relation_summary$ratio_none, 2)`\nobreakdash-Fachen der Medianvarianz des jeweiligen Fensters. Bei Titeln, die innerhalb des Fensters einmal gekappt werden, hebt sich die Varianz bereits auf das `r fct_num(capping_relation_summary$ratio_one, 1)`\nobreakdash-Fache der Medianvarianz im Median, bei zwei Kappungen auf das `r fct_num(capping_relation_summary$ratio_two, 1)`\nobreakdash-Fache. Von der Kappung betroffen sind `r capping_relation_summary$n_with_capping` von `r fct_num(capping_relation_summary$n_overall)` Fenster\nobreakdash-Titel\nobreakdash-Kombinationen, was insgesamt `r fct_pct(capping_relation_summary$share_capped, 1)` entspricht. In Anhang A.3.2 ist dargestellt, wie Extremvarianzen, die trotz Kappung verbleiben, das Kovarianzverhältnis und damit die Titelanzahl beeinflussen.
+
+Das arithmetische Mittel gilt dennoch als passend, wie in @sec-descriptive beschrieben. Sobald Extremwerte auftreten, wird die durchschnittliche Einzelvarianz spürbar verschoben, wobei diese von kleineren Titeln stammen, die, wie in @sec-data-quality aufgezeigt, mit Kursschwankungen im Centbereich überhöhte Monatsrenditen erzeugen. Die Titelanzahl ist somit direkt von der gewählten Kappungsgrenze abhängig (siehe @sec-sens-analysis).
+
+Die in @sec-data-quality eingeführte Preisschranke von einem Euro hat nur eine bedingte Aussagekraft. Stehle und Schmidt zeigen, dass auch seriöse Titel unter einem Euro notieren können. Aus diesem Grund wenden sie die Marktkapitalisierung als zweites Auswahlkriterium an [Vgl. @stehle_returns_2015, 438 f.], was in dieser Ausarbeitung jedoch nicht weiter behandelt wird.
+
+Für strenge Schwellenwerte und hohe Quantile liegen die Anzahlen der verlangten Titel über der Marke des Rasters von `r max(n_stocks_vec)`. Wenn $N = M$ gehalten würde und der Aufschlag dadurch nicht existent wäre, könnte jeder Schwellenwert erreicht werden. Da sich jedoch die maximale Portfoliogröße an der kleinsten Grundgesamtheit orientiert, können diese Schwellenwerte zum überwiegenden Teil nicht erreicht werden.
+
+Da sich die rollierenden Fenster stark überlappen, enthalten diese größtenteils die gleichen Renditedaten für direkt benachbarte Fenster. Aussagen über die zeitliche Entwicklung können somit nicht direkt interpretiert werden, um auf kausale Zusammenhänge zu schließen.
+
+Titel, welche, nachdem ein Fenster gestartet hat, delistet werden, werden aufgrund der Voraussetzung der durchgehenden Renditehistorie ausgeschlossen. Ein naiver Anleger hätte aber auch diese wählen können, da diese zum Stichtag im Index vertreten waren. Somit bleibt ein Rest des Survivorship\nobreakdash-Bias bestehen, was auch @tbl-survivorship-comparison zeigt. Das eigentliche Risiko wird hierdurch unterschätzt, da bestimmte Titel, die potenziell Totalverluste herbeigeführt hätten, nicht im Untersuchungsdesign wählbar sind.
+
+In der Arbeit werden keine Transaktions- und Verwaltungskosten berücksichtigt. Angenommen wird demnach, dass mehrere hundert Titel ohne Mehrkosten gehalten und gehandelt werden können, was nicht der Realität entspricht. Des Weiteren ist eine allgemeine Quantifizierung der Kosten jedoch nicht möglich, da diese von Brokergebühren, dem Transaktionsvolumen und der Häufigkeit der Anpassung des Portfolios abhängen. Überlegungen zur Umsetzbarkeit für einen Privatanleger finden sich in @sec-results-interpretation vorgenommen.
+
+# Fazit und Ausblick
+
+In dieser Arbeit wurde der Effekt der naiven Diversifizierung untersucht. Dabei wurden `r moments_variation$n_windows` rollierende Fünfjahresfenster von 2000 bis 2025 betrachtet. Im Erwartungswert, berechnet mit der analytischen Lösung nach Elton und Gruber, waren für den \qtystr{20}{\percent}\nobreakdash-Aufschlag über dem Sockel im Median `r n_median_20`, mit \qty{10}{\percent} `r n_median_10` und mit \qty{5}{\percent} `r n_median_05` Titel erforderlich. Die Spannweite der Titelanzahl mit `r n_max_20 - n_min_20` für das \qtystr{20}{\percent}\nobreakdash-Kriterium bis hin zu `r n_max_05 - n_min_05` für das \qtystr{5}{\percent}\nobreakdash-Kriterium verbreiterte sich, je kleiner der Aufschlag über dem Sockel wurde. Dies zeigt, dass die Titelanzahl nicht konstant über die betrachteten Zeiträume hinweg ist und diverse Abhängigkeiten vom Kovarianzverhältnis, dem Marktumfeld, der Grundgesamtheit, dem Entscheidungskriterium und dem betrachteten Quantil existieren.
+
+Beim Vergleich mit der US\nobreakdash-Literatur fiel auf, dass Elton und Gruber, welche mit analogen Schwellenwerten für das \qtystr{20}{\percent}\nobreakdash-, \qtystr{10}{\percent}\nobreakdash- und \qtystr{5}{\percent}\nobreakdash-Kriterium 28, 60 und 110 Titel errechneten, deutlich weniger Titel herausbekamen. Als Grund wurde das Kovarianzverhältnis festgestellt, welches sich bei ihnen auf `r fct_num(cov_ratio_eg, 3)` beläuft, während die eigenen Werte dafür jedoch zwischen `r fct_num(cov_ratio_min, 3)` und `r fct_num(cov_ratio_max, 3)` liegen. Es wurde festgestellt, dass durch das niedrige Kovarianzverhältnis des CDAX der Sockel relativ zur durchschnittlichen Einzelvarianz abgesenkt wird und somit mehr Titel nötig sind, um denselben Risikoaufschlag zu unterschreiten. Als Grund für das niedrige Kovarianzverhältnis konnten einige wenige hochvolatile Titel ausgemacht werden, welche durch die Kappung in ihrem Einfluss zwar abgeschwächt, jedoch nicht beseitigt wurden. Dem entgegen wirkt die geringere Grundgesamtheit am deutschen Markt, die eine Anhebung des Sockels um bis zu `r fct_pct(gap_rel_max, 1)` über die durchschnittliche Kovarianz bewirkt, was das Kriterium leichter erreichbar macht. Durch die Dominanz des Kovarianzverhältnisses wird die erforderliche Titelanzahl dennoch angehoben.
+
+Die Simulation zeigte, dass höhere Titelzahlen erforderlich sind, wenn statt des Erwartungswertes die Verteilung mit höheren Quantilen betrachtet wird. Anleger, welche in einem von zwei Fällen mit einem zufällig ausgewählten Portfolio das \qtystr{20}{\percent}\nobreakdash-Kriterium erfüllen wollten, benötigen über die Fenster hinweg im Median `r n_star_q_50_20` Titel. Für \qty{90}{\percent} und \qty{95}{\percent} sind es `r n_star_q_90_20` beziehungsweise `r n_star_q_95_20` Titel. Somit wurde gezeigt, dass eine Bewertung, welche nur auf dem Erwartungswert basiert, das Stichprobenrisiko für individuelle Portfolios vernachlässigt. Für das noch strengere \qtystr{5}{\percent}\nobreakdash-Kriterium und die Maximalanzahl von `r max(n_stocks_vec)` Titeln in der Simulation zeigte sich, dass nur `r n_windows_reached_90_05` von `r moments_variation$n_windows` Fenstern dieses Kriterium für das \qtystr{90}{\percent}\nobreakdash-Quantil erfüllen konnten. Für \qty{95}{\percent} und \qty{99}{\percent} konnten gar keine Fenster mehr dieses Kriterium erfüllen.
+
+In der Realität ist es fraglich, ob ein Privatanleger solche Anzahlen an Titeln im Portfolio halten kann (siehe @sec-results-interpretation). Weitere Untersuchungen könnten statt der Varianz ein anderes Risikomaß wählen, Pennystocks und Ausreißer anders behandeln oder andere Anforderungen an die Mindestrenditehistorie stellen. Eine genauere Betrachtung der Kosten der Diversifizierung wäre ein direkter Punkt, an dem die Untersuchung weitergeführt werden könnte.
+
+\newpage
+
+# Anhang {.unnumbered}
+
+## A.1 Datenabruf und Rekonstruktion der Indexmitgliedschaft {.unnumbered}
+
+Die Daten wurden am 25.08.2026 über LSEG Data Library in LSEG Workspace abgerufen. Es war dabei nur die aktuelle Zusammensetzung des CDAX vorhanden, weswegen die Point\nobreakdash-in\nobreakdash-Time\nobreakdash-Mitgliedschaft über das Ereignisprotokoll rekonstruiert wurde. Die Daten bilden somit die Grundgesamtheit für die Fenster startend in 2000 bis 2021 ab. Die Zuordnung erfolgte dabei über die ISIN. Es wurden dabei für die Titel die Stammdaten, Total\nobreakdash-Return\nobreakdash-Renditen, Schlusskurse und die Handelswährungen abgerufen.
+
+Die Rekonstruktion setzt dabei voraus, dass das Ereignisprotokoll, welches von LSEG Data Library zur Verfügung gestellt wird, vollständig ist.
+
+## A.2 Aufbau der Datengrundlage {.unnumbered}
+
+Sämtliche Titel, die im Beobachtungszeitraum im CDAX enthalten waren, werden durch die folgenden Tabellen beschrieben. Für die Auswertung werden davon nur jene Instrumente behalten, welche zum jeweiligen Fensterbeginn dem Index zugehörig waren.
+
+### A.2.1 Aufbau des RIC und Handelsplätze {.unnumbered}
+
+Anstatt den Ticker zu verwenden, enthalten die Daten, welche aus LSEG Workspace extrahiert wurden, als Kennung den \enquote{RIC}. Dieser enthält neben der Instrumentenkennung und dem Handelsplatz auch die Information, ob der Titel nicht mehr gehandelt wird. Dies äußert sich über den Zirkumflex und das darauffolgende Datum des Delistings. Als Beispiel dient die nicht mehr handelbare Wirecard AG:
+
+::: {#fig-ric-aufbau fig-pos="H"}
+<!-- Latex für Alignment, als Abbildung, um darauf referenzieren zu können. -->
+
+```{=latex}
+\vspace{0.5cm}
+\begin{center}
+\large\text{WDIG.F\textasciicircum{}K21}
+\end{center}
+\vspace{-1.0cm}
+% Ausrichtung am Doppelpunkt
+\begin{align*}
+  \text{WDIG} &\colon \text{Ticker des Unternehmens (Wirecard AG)} \\
+  \text{.F} &\colon \text{Handelsplatz (Börse Frankfurt)} \\
+  \text{\textasciicircum} &\colon \text{Kennzeichnung des Delistings} \\
+  \text{K} &\colon \text{LSEG-Monatscode (November)} \\
+  \text{21} &\colon \text{Jahr (2021)}.
+\end{align*}
+\vspace{-1.0cm}
+```
+
+Aufschlüsselung des \enquote{RIC}.
+:::
+
+In @tbl-exchange-exploration sind die verschiedenen Handelsplätze im Datensatz aufgelistet. Dabei liegen alle in dieser Arbeit verwendeten Renditedaten in Euro vor. Somit kann keine systematische Verzerrung durch Wechselkurse auftreten.
+
+```{r}
+#| label: "tbl-exchange-exploration"
+#| tbl-cap: "Handelsplätze der verfügbaren Ticker."
+#| tbl-pos: "H"
+
+ric_exchanges <- returns_members |>
+  distinct(ric) |>
+  mutate(
+    exchange = str_extract(
+      ric,
+# das extrahieren, was im String ein Punkt ist und danach mögliche Zeichen von A-Z, a-z oder 0-9 und dies so oft wie möglich wiederholen
+      "\\.[A-Za-z0-9]+"
+    )
+  ) |>
+  select(exchange) |>
+  count(
+    exchange,
+    sort = TRUE
+  )
+
+ric_exchanges |>
+  mutate(
+    exchange_name = recode_values(
+      exchange,
+# Exchanges in Ausgeschriebene Namen umwandeln
+      ".DE" ~ "Xetra",
+      ".F" ~ "Frankfurt Stock Exchange",
+      ".BE" ~ "Berlin Stock Exchange",
+      ".D" ~ "Düsseldorf Stock Exchange",
+      ".H" ~ "Hamburg Stock Exchange",
+      ".N" ~ "New York Stock Exchange",
+      ".WA" ~ "Warsaw Stock Exchange"
+    )
+  ) |>
+  select(
+    exchange,
+    exchange_name,
+    n
+  ) |>
+  knitr::kable(
+    format = "latex",
+    booktabs = TRUE,
+    escape = FALSE,
+    col.names = c(
+      "Suffix",
+      "Handelsplatz",
+      "Anzahl"
+    ),
+    align = c(
+      "l", "l", "r"
+    )
+  )
+```
+
+Neben dem Handelsplatz zeigt der \enquote{RIC}, zu sehen in @fig-ric-aufbau, auch bei einem nicht mehr handelbaren Titel den Monat und das Jahr an, in dem dieser delistet wurde. Hierbei stehen die Buchstaben von A bis L aufsteigend für die Monate Januar bis Dezember und die Zahl dahinter für das Jahr. In @fig-delisting-exploration ist die Häufigkeit von Delistings je Jahr dargestellt.
+
+```{r}
+#| label: "fig-delisting-exploration"
+#| fig-cap: "Anzahl der Delistings je Jahr, extrahiert aus den Delisting-Suffixen des RIC."
+#| fig-scap: "Delistings je Jahr"
+#| fig-pos: "H"
+
+ric_delistings <- returns_members |>
+  distinct(ric) |>
+  filter(
+    str_detect(
+      ric,
+# alle Werte finden, die ein Zirkumflex beinhalten, doppelter Backslash, da ^ ein booleasher Operator ist
+      "\\^"
+    )
+  ) |>
+  mutate(
+    delisting_code = str_extract(
+      ric,
+# sucht nach Zirkumflex, dann beliebiges Zeichen (ausgedrückt durch ".") und dieses beliebig oft (ausgedrückt durch "*") und das bis zum String-Ende (ausgedrückt durch $)
+      "\\^.*$"
+    )
+  )
+
+ric_delistings <- ric_delistings |>
+  mutate(
+    year = str_extract(
+      delisting_code,
+# sucht nach Ziffern von 0 bis 9 und dies vom ersten Auftauchen insgesamt zwei Mal
+      "[0-9]{2}$"
+    ),
+    year = as.numeric(
+      paste0(
+        "20",
+        year
+      )
+    )
+  ) |>
+  count(
+    year,
+    sort = FALSE
+  ) |>
+  filter(
+    year <= 2025
+  )
+  
+
+ggplot(
+  ric_delistings,
+  aes(
+      x = year,
+      y = n
+    )
+  ) +
+  geom_col(
+    fill = "steelblue"
+  ) +
+  geom_text(
+    aes(label = n),
+    vjust = -0.5,
+    size = 2.5,
+    family = "NewCM10"
+  ) +
+  scale_x_continuous(
+    breaks = seq(
+      2000,
+      2025,
+      by = 5
+    )
+  ) +
+  scale_y_continuous() +
+  labs(
+    x = "Jahr",
+    y = "Anzahl Delistings"
+  ) +
+  theme_minimal() +
+  theme(
+    text = element_text(family = "NewCM10")
+  )
+```
+
+### A.2.2 Gattungen und Mehrfachnotierungen {.unnumbered}
+
+Der \enquote{RIC} kann außerdem weitere Suffixe beinhalten. Als Beispiel können Vorzugsaktien mit `_p` genannt werden. Die Häufigkeit der Vorzugsaktien ist in @tbl-preferred-exploration dargestellt.
+
+```{r}
+#| label: "tbl-preferred-exploration"
+#| tbl-cap: "Anzahl der Vorzugsaktien im Datensatz."
+#| tbl-pos: "H"
+
+returns_members |>
+  distinct(ric) |>
+  mutate(
+    preferred = str_extract(
+      ric,
+# sucht nach Vorzugsaktien, optional mit optinalem Kleinbuchstabe danach
+      "_p[a-z]?\\."
+    ),
+    preferred = recode_values(
+      preferred,
+      "_p." ~ "Standard-Vorzugsaktie",
+      "_pa." ~ "Vorzugsaktie Klasse A",
+      NA ~ "keine Vorzugsaktie"
+    )
+  ) |>
+  count(
+    preferred,
+    sort = TRUE
+  ) |>
+  mutate(
+    n = fct_num(n)
+  ) |>
+  knitr::kable(
+    format = "latex",
+    booktabs = TRUE,
+    escape = FALSE,
+    col.names = c(
+      "Art",
+      "Anzahl"
+    ),
+    align = c(
+      "l", "r"
+    )
+  )
+```
+
+Die Anzahl der verfügbaren ISINs entscheidet über die Anzahl der Instrumente in der Grundgesamtheit. Wenn ein Unternehmen sowohl Stamm- als auch Vorzugsaktien mit unterschiedlichen ISINs ausgegeben hat, kann ein naiver Anleger sich für beide Gattungen entscheiden.
+
+Neben der Unterscheidung zwischen Stamm- und Vorzugsaktien gibt es auch diverse Arten, wie beispielsweise Namensaktien oder Inhaberaktien, welche im \enquote{RIC} durch Kleinbuchstaben nach dem eigentlichen Ticker angegeben werden. @tbl-share-class-exploration zeigt die häufigsten Gattungen.
+
+```{r}
+#| label: "tbl-share-class-exploration"
+#| tbl-cap: "Anzahl der verschiedenen Gattungen."
+#| tbl-pos: "H"
+ 
+# gattungen ableiten aus ric und dessen kleinbuchstabensuffix
+returns_members |>
+  distinct(ric) |>
+  mutate(
+    share_class = str_extract(
+      ric,
+      "(?<=[A-Z0-9])[a-z]+(?=[\\._])"
+    ),
+    share_class = recode_values(
+      share_class,
+      "n" ~ "Namensaktie",
+      "k" ~ "Inhaberaktie",
+      "a" ~ "Stammaktie Klasse A",
+      NA ~ "Reguläre Stammaktie (ohne Suffix)",
+      default = "Sonstige Gattungen"
+    )
+  ) |>
+  select(share_class) |>
+  count(
+    share_class,
+    sort = TRUE
+  ) |>
+  head(5) |>
+  mutate(
+    n = fct_num(n)
+  ) |>
+  knitr::kable(
+    format = "latex",
+    booktabs = TRUE,
+    escape = FALSE,
+    col.names = c(
+      "Art",
+      "Anzahl"
+    ),
+    align = c(
+      "l", "r"
+    )
+  )
+```
+
+```{r}
+#| label: "tbl-check-duplicates-isins"
+#| tbl-cap: "Anzahl an Titeln nach Anzahl ihrer Notierungen."
+#| tbl-pos: "H"
+
+# Anzahl unterschiedlicher RICs je ISIN also mehrfachnotierungen zaehlen
+returns_members |>
+  distinct(
+    isin,
+    ric
+  ) |>
+  count(
+    isin,
+    sort = TRUE
+  ) |>
+  count(
+    n_listings = n,
+    name = "n_isins"
+  ) |>
+  mutate(
+    n_listings = recode_values(
+      n_listings,
+      1 ~ "Eindeutig",
+      2 ~ "Doppelte Notierung",
+      3 ~ "Dreifache Notierung",
+      default = "Vier oder mehr"
+    )
+  ) |>
+  mutate(
+    n_isins = fct_num(n_isins)
+  ) |>
+  knitr::kable(
+    format = "latex",
+    booktabs = TRUE,
+    escape = FALSE,
+    col.names = c(
+      "Notierungsstatus",
+      "Anzahl Titel (ISINs)"
+    ),
+    align = c(
+      "l", "r"
+    )
+  )
+```
+
+```{r}
+#| label: "tbl-check-number-of-duplicate-returns"
+#| tbl-cap: "Aggregierte zeitgleiche Renditebeobachtungen pro ISIN und Monat."
+#| tbl-pos: "H"
+
+# anzahl gleijczeitiger renditebeobachtungen je ISIN und monat zaehlen
+returns_members |>
+  count(
+    isin,
+    month
+  ) |>
+  count(
+    n_entries_per_month = n,
+    name = "n_month_obs"
+  ) |>
+  mutate(
+    n_entries_per_month = recode_values(
+      n_entries_per_month,
+      1 ~ "Eindeutige Beobachtung",
+      2 ~ "Doppelte Notierung",
+      3 ~ "Dreifache Notierung",
+    )
+  ) |>
+  mutate(
+    n_month_obs = fct_num(n_month_obs)
+  ) |>
+  knitr::kable(
+    format = "latex",
+    booktabs = TRUE,
+    escape = FALSE,
+    col.names = c(
+      "Beobachtungen pro ISIN und Monat",
+      "Aggregierte Beobachtungen"
+    ),
+    align = c(
+      "l", "r"
+    )
+  )
+```
+
+@tbl-check-duplicates-isins zeigt, dass nachweislich Mehrfachnotierungen im Datensatz auftreten. Die Häufigkeit der gleichzeitigen Renditebeobachtungen je ISIN und Monat ist des Weiteren in @tbl-check-number-of-duplicate-returns dargestellt. Während @tbl-check-duplicates-isins die ISINs zählt, zeigt @tbl-check-number-of-duplicate-returns die aggregierten Monatsbeobachtungen zusammen an.
+
+## A.3 Ergänzende Auswertungen {.unnumbered}
+
+### A.3.1 Entwicklung der Fensterparameter {.unnumbered}
+
+In @fig-parameter-development sind die Verläufe von durchschnittlicher Varianz, durchschnittlicher Paarkorrelation und Grundgesamtheit über die Stichtage der Fenster zu sehen. Die Zahlen dazu sind in @tbl-window-parameters auffindbar.
+
+```{r}
+#| label: "fig-parameter-development"
+#| fig-cap: "Entwicklung der Parameter der einzelnen Fenster über den Beobachtungszeitraum."
+#| fig-scap: "Entwicklung der Fensterparameter"
+#| fig-pos: "H"
+
+moments_results |>
+  left_join(
+    window_definition |>
+      select(
+        window_id,
+        start_month
+      ),
+    by = "window_id"
+  ) |>
+  select(
+    start_month,
+    var_bar,
+    rho_bar,
+    M
+  ) |>
+  pivot_longer(
+    -start_month,
+    names_to = "parameter",
+    values_to = "value"
+  ) |>
+  mutate(
+    parameter = factor(
+      recode_values(
+        parameter,
+        "var_bar" ~ "Durchschnittsvarianz",
+        "rho_bar" ~ "Durchschnittliche Paarkorrelation",
+        "M" ~ "Größe der Grundgesamtheit (M)"
+      ),
+      levels = c(
+        "Durchschnittsvarianz",
+        "Durchschnittliche Paarkorrelation",
+        "Größe der Grundgesamtheit (M)"
+      )
+    )
+  ) |>
+  ggplot(
+    aes(
+      x = start_month,
+      y = value
+    )
+  ) +
+  geom_line(
+    colour = "steelblue"
+  ) +
+  geom_point(
+    colour = "steelblue",
+    size = 1
+  ) +
+  facet_wrap(
+    ~ parameter,
+    ncol = 1,
+    scales = "free_y"
+  ) +
+  scale_y_continuous(
+    labels = scales::label_number(
+      decimal.mark = ",",
+      big.mark = "."
+    )
+  ) +
+  scale_x_date(
+    date_labels = "%Y"
+  ) +
+  labs(
+    x = "Fensterbeginn",
+    y = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    text = element_text(family = "NewCM10")
+  )
+```
+
+### A.3.2 Einfluss verbleibender Extremvarianzen {.unnumbered}
+
+Die in @sec-limitations genannte Einschränkung, dass der Einfluss von Extremvarianzen trotz Kappung bestehen bleibt, wird in diesem Abschnitt genauer erklärt.
+
+Die fünf Titel jedes Fensters mit der höchsten Einzelvarianz tragen zur Gesamtsumme der Einzelvarianzen der Fenster zwischen `r fct_pct(concentration_summary$top5_min, 1)` und `r fct_pct(concentration_summary$top5_max, 1)` bei, obwohl die Masse an Titeln der Fenster zwischen `r moments_variation$M_min` und `r moments_variation$M_max` liegt und ein ausgeglicheneres Verhältnis vermuten lässt. Wenn dabei alle Einzelvarianzen den gleichen Prozentsatz der Gesamtsumme ausmachen würden, kämen fünf Titel nur auf einen Anteil zwischen `r fct_pct(concentration_summary$equal_min, 1)` und `r fct_pct(concentration_summary$equal_max, 1)`.
+
+Trotz der Kappung beeinflussen die Ausreißer die durchschnittliche Einzelvarianz und dadurch den Nenner des Kovarianzverhältnisses, was die erforderliche Titelanzahl pro Fenster erhöht. Ersichtlich wird dies am Fenster, welches in `r year_example` beginnt und den Titel enthält, welcher das höchste Verhältnis von Einzelvarianz zu Medianvarianz aufweist. Die drei Titel mit den höchsten Einzelvarianzen stellen dabei `r fct_pct(share_top3_variances_example, 1)` der Summe aller Einzelvarianzen dieses Fensters. Dabei weisen diese jeweils `r min(capped_top3_example)` bis `r max(capped_top3_example)` gekappte Monatsrenditen auf. Wenn man diese drei aus der Rechnung entfernt, würde das Kovarianzverhältnis um `r fct_pct(cov_ratio_change, 1)` steigen, womit die erforderliche Titelanzahl beispielsweise beim \qtystr{20}{\percent}\nobreakdash-Kriterium von `r n_star_example["basis_20"]` auf `r n_star_example["reduced_20"]` sinkt. Beim \qtystr{5}{\percent}\nobreakdash-Kriterium sinkt die Titelanzahl von `r n_star_example["basis_05"]` auf `r n_star_example["reduced_05"]`.
+
+### A.3.3 Bereinigungsregel nach Ince und Porter {.unnumbered}
+
+Die Regel nach Ince und Porter, welche in @sec-data-quality zur Identifikation von Datenfehlern genutzt wird, kann formal beschrieben werden mit:
+
+$$
+\begin{aligned}
+&\left(R_t > 300\, \% \lor R_{t+1} > 300\, \%\right) \land \left[(1+R_t)(1+R_{t+1})-1 < 50\, \%\right] \\
+&\;\Longrightarrow\; R_t, R_{t+1} := \text{fehlend}
+\end{aligned}
+$$ {#eq-ince-porter}
+
+Diese Regel wirkt in beide Richtungen, sodass dieser Filter anschlägt, wenn erst ein großer Kursanstieg passiert und danach fällt oder erst ein starker Abfall geschieht und danach eine Korrektur nach oben stattfindet [Vgl. @ince_individual_2006, 473 f.].
+
+### A.3.4 Ausschlüsse nach Mindesthistorie {.unnumbered}
+
+Die Abhängigkeit von der Mindesthistorie bei Ausschlüssen, welche bereits @sec-sens-analysis erwähnte, ist nach Ursachen in @tbl-survivorship-comparison aufgelistet. Neben den Delistings entfallen `r fct_pct(survivorship_summary$pct_too_young, 1)` der Ausschlüsse auf Titel, die erst, nachdem das Fenster begonnen hat, innerhalb des CDAX gelistet wurden. Wenn nun, wie in dem hier angewandten Fall, eine durchgehende Renditehistorie verlangt wird, so wird ein Großteil dieser Daten nicht aufgrund mangelnder Datenqualität ausgeschlossen, sondern weil diese innerhalb des Fensters nicht durchgehend handelbar waren.
+
+```{r}
+#| label: "tbl-survivorship-comparison"
+#| tbl-cap: "Gründe des Ausschlusses von Titeln je nach geforderter Mindesthistorie."
+#| tbl-pos: "H"
+
+survivorship_comparison |>
+  mutate(
+# fügt die Mindestanzahl an Beobachtungen als Spalte hinzu, wiederhilt dies so oft wie es zeilen also rollierende Fenster gibt (22 mal) und trägt 22 mal 60, 22 mal 48, ... ein
+    min_obs = rep(
+      c(
+        60,
+        48,
+        36
+      ),
+      each = nrow(window_definition)
+    )
+  ) |>
+# nach minimalen Beobachtungen Gruppieren
+  group_by(min_obs) |>
+  summarise(
+    n_delisted = sum(n_not_in_delisted),
+    n_too_young = sum(n_not_in_too_young),
+    n_gap = sum(n_not_in_gap),
+    n_total = sum(n_not_in)
+  ) |>
+  ungroup() |>
+  mutate(
+    pct_delisted = round(n_delisted / n_total * 100, 1),
+    pct_too_young = round(n_too_young / n_total * 100, 1),
+    pct_gap = round(n_gap / n_total * 100, 1)
+  ) |>
+  arrange(desc(min_obs)) |>
+# Zeilen behalten die von Bedeutung sind und umbennenen
+  transmute(
+    "Mindesthistorie (Monate)" = min_obs,
+    "Ausgeschlossen (Anzahl)" = format(
+      n_total,
+      big.mark = ".",
+      decimal.mark = ","
+    ),
+    "Delisting" = fct_pct(pct_delisted, 1),
+    "Späterer Datenbeginn" = fct_pct(pct_too_young, 1),
+    "Echte Lücken" = fct_pct(pct_gap, 1)
+  ) |>
+  knitr::kable(
+      format = "latex",
+      booktabs = TRUE,
+      escape = FALSE,
+      align = c("r", "r", "r", "r", "r")
+  ) |>
+  kable_styling(
+    latex_options = "scale_down"
+  ) |>
+  footnote(
+    general = "Fenster-Titel-Kombinationen, summiert über alle Fenster.",
+    general_title = "Anmerkung:",
+    footnote_as_chunk = TRUE,
+    threeparttable = TRUE
+  )
+```
+
+## Quellcode {.unnumbered .unlisted}
+
+Der gesamte Quellcode kann im beigefügten Projektverzeichnis eingesehen werden.
+
+\newpage
+
+# Literaturverzeichnis {.unnumbered}
+
+::: {#refs}
+:::
+
+```{=latex}
+\newpage
+\pagestyle{empty}
+\section*{Selbstständigkeitserklärung}
+Ich erkläre hiermit, dass ich die vorliegende Abschlussarbeit selbstständig, ohne unzulässige fremde Hilfe und unter Beachtung der allgemeinen Grundsätze guter wissenschaftlicher Praxis verfasst sowie keine anderen als die angegebenen Quellen und erlaubten Hilfsmittel benutzt habe. Die aus fremden Quellen direkt oder indirekt übernommenen Texte, Gedankengänge, Konzepte, Grafiken usw. habe ich in meinen Ausführungen als solche eindeutig gekennzeichnet und mit vollständigen Verweisen auf die jeweilige Quelle versehen. Alle weiteren Inhalte dieser Arbeit (Textteile, Abbildungen, Tabellen etc.) ohne entsprechende Verweise stammen im urheberrechtlichen Sinn von mir. Ich versichere zudem, dass die vorliegende Abschlussarbeit in gleicher oder ähnlicher Form noch nicht in diesem oder einem anderen Studiengang als Prüfungsleistung vorgelegt und/oder veröffentlicht worden ist. Mir ist bewusst, dass die Nutzung maschinell generierter Inhalte keine Garantie für deren Qualität und Richtigkeit gewährleistet. Ich versichere daher, dass ich generierende KI\nobreakdash-Werkzeuge lediglich als Hilfsmittel verwendet habe und in der vorliegenden Arbeit mein eigener geistiger und gestalterischer Anteil überwiegt. Ich verantworte die Übernahme jeglicher von mir verwendeter maschinell generierter Inhalte vollumfänglich selbst. Ich versichere, dass ich alle verwendeten KI\nobreakdash-gestützten Hilfsmittel aufgeführt und deren Verwendung erläutert und reflektiert habe. Folgende KI\nobreakdash-gestützten Hilfsmittel wurden zur Erstellung der Arbeit verwendet:
+
+\vspace{0.5cm}
+
+\begingroup
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.4}
+\footnotesize
+\noindent
+\begin{tabularx}{\linewidth}{@{}p{1.8cm} p{2.6cm} c X@{}}
+\toprule
+\textbf{KI-Tool} & \textbf{Kapitel / Tabelle / Abbildung} & \textbf{Umfang} & \textbf{Verwendungszweck} \\
+\midrule
+Claude, Gemini & Kap.~4--6 & ca.\ 20\,\% & Hilfe bei der Umsetzung der mathematischen Konzepte in R-Syntax und beim Aufbau der Berechnungslogik \\
+Claude, Gemini & Kap.~4--6 & ca.\ 10\,\% & Gegenprüfung und Debugging des R-Codes für Berechnungen \\
+Claude, Gemini & Abbildungen (Anhang und Fließtext) & ca.\ 20\,\% & Stilisierung und Layout der Grafiken (Themes, Farben, Achsen, Annotationen); Debugging des Visualisierungscodes \\
+Claude, Gemini & Tabellen & ca.\ 15\,\% & Formatierung und Debugging des Codes zur Tabellenerstellung (kableExtra/booktabs) \\
+Claude, Gemini & gesamte Arbeit & ca.\ 15\,\% & Recherche und Auffinden von Literatur und Daten \\
+Claude & gesamte Arbeit & ca.\ 15\,\% & Hilfe bei Interpretation von Literatur und Abgleich der konsistenten Wiedergabe\\
+Claude, Gemini & gesamte Arbeit & ca.\ 15\,\% & Hilfe bei der richtigen Zitation von Quellen \\
+Claude, Gemini & gesamte Arbeit & ca.\ 15\,\% & Sprachliche Optimierung und Korrektur von Textpassagen, Übersetzung von Textteilen \\
+Claude & Datenbeschaffung & ca.\ 25\,\% & Hilfe bei der API-Abfrage der Kapitalmarktdaten über LSEG Workspace mit Codebook über Python \\
+Claude & gesamte Arbeit & ca.\ 15\,\% & Gegenprüfen der inhaltlichen Konsistenz, Redundanzen, Widersprüche \\
+Claude & Kap.~2--7 & ca.\ 20\,\% & Straffungsvorschläge und ggf. Hilfe bei einhergehender Umstrukturierung \\
+Claude & Kap.~4.4, 5, 6 & ca.\ 10\,\% & Plausibilitätsprüfung der analytischen Herleitung und Konsistenzcheck der berechneten Kennzahlen \\
+Claude & gesamte Arbeit & ca.\ 5\,\% & Prüfung der Einhaltung der Vorgaben des Lehrstuhls \\
+\bottomrule
+\end{tabularx}
+\endgroup
+\mbox{}
+```

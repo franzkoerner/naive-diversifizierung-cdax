@@ -1,0 +1,11 @@
+.Rhistory
+.RData
+.Rproj.user/
+/.quarto/
+*_cache/
+*_files/
+*.tex
+*.log
+*.rmarkdown
+datasets/
+.DS_Store
