@@ -10,6 +10,10 @@ Die Arbeit als PDF: [Bachelorarbeit.pdf](Bachelorarbeit.pdf)
 
 Im Median sind 56 Titel für einen Aufschlag von 20 % und 164 Titel für 5 % nötig, deutlich mehr als bei Elton und Gruber für den US-Markt (28 bzw. 110). Hauptgrund ist das niedrige Verhältnis von durchschnittlicher Kovarianz zu durchschnittlicher Varianz im CDAX. Betrachtet man statt des Erwartungswerts die Verteilung der simulierten Portfolios, steigt die nötige Titelanzahl weiter.
 
+![Aufschlag über dem erreichbaren Sockel nach Portfoliogröße](https://franzkoerner.com/projekte/diversifizierung/aufschlag-portfoliogroesse.png)
+
+*Aufschlag über dem erreichbaren Sockel nach Portfoliogröße, je rollierendem Fenster.*
+
 ## Daten
 
 Die Kurs-, Rendite- und Stammdaten stammen aus LSEG Workspace. Sie sind lizenziert und deshalb nicht im Repository enthalten. Der Abruf erfolgte mit `python_file/codebook_lseg_workspace_code.py` in der Codebook-Umgebung von LSEG Workspace.
@@ -26,6 +30,6 @@ Das R-Skript erwartet folgende Dateien im Ordner `datasets/`:
 
 Benötigt werden R, Quarto und die Pakete tidyverse (dplyr ≥ 1.2), here, scales, knitr, kableExtra und showtext.
 
-```
+```         
 quarto render Bachelorarbeit.qmd
 ```
