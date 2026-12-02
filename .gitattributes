@@ -1,2 +1,6 @@
-# Auto detect text files and perform LF normalization
 * text=auto
+*.qmd linguist-language=R linguist-detectable
+*.bib linguist-detectable=false
+*.csl linguist-detectable=false
+*.html linguist-generated
+*_files/** linguist-generated
